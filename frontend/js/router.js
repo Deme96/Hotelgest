@@ -91,13 +91,6 @@ function renderAdminPage(page) {
   app.innerHTML = `
     <div class="admin-layout">
       <div class="sidebar-overlay" id="sidebarOverlay"></div>
-      <div class="mobile-header" id="mobileHeader">
-        <button class="menu-btn" id="mobileMenuBtn">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-        </button>
-        <span class="mobile-logo">${systemName}</span>
-        <div style="width:40px;"></div>
-      </div>
       <div class="admin-body">
         <aside class="sidebar" id="sidebar"></aside>
         <div class="admin-main-wrapper">
@@ -110,7 +103,7 @@ function renderAdminPage(page) {
 
   renderSidebar(document.getElementById('sidebar'), page);
   // Render topbar
-  import('./components/topbar.js?v=1781532428963').then(mod => {
+  import('./components/topbar.js?v=1796596404629').then(mod => {
     mod.renderTopbar(document.getElementById('topbar'));
   });
 
@@ -125,20 +118,6 @@ function renderAdminPage(page) {
     `;
     return;
   }
-
-  // Mobile menu
-  const overlay = document.getElementById('sidebarOverlay');
-  const sidebar = document.getElementById('sidebar');
-
-  document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-    sidebar.classList.toggle('mobile-open');
-    overlay.classList.toggle('show');
-  });
-
-  overlay.addEventListener('click', () => {
-    sidebar.classList.remove('mobile-open');
-    overlay.classList.remove('show');
-  });
 
   // Render page content
   switch (page) {

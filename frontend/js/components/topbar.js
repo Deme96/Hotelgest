@@ -6,9 +6,17 @@ export function renderTopbar(container) {
   const fullName = currentUser?.name || 'Admin';
   const userRole = currentUser?.role || 'Admin';
   const userInitial = fullName.charAt(0).toUpperCase();
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
 
   container.innerHTML = `
     <div class="admin-topbar-container">
+      <div class="topbar-mobile-brand">
+        <button id="mobileMenuBtn" class="topbar-menu-btn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="topbar-mobile-logo">${systemName}</span>
+      </div>
+
       <!-- Left: Empty space -->
       <div class="topbar-spacer"></div>
 
@@ -46,6 +54,22 @@ export function renderTopbar(container) {
     </div>
   `;
 
+  const menuBtn = container.querySelector('#mobileMenuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (menuBtn && sidebar && overlay) {
+    const setMenuOpen = (isOpen) => {
+      sidebar.classList.toggle('mobile-open', isOpen);
+      overlay.classList.toggle('show', isOpen);
+      menuBtn.setAttribute('aria-expanded', String(isOpen));
+    };
+
+    menuBtn.addEventListener('click', () => {
+      setMenuOpen(!sidebar.classList.contains('mobile-open'));
+    });
+    overlay.addEventListener('click', () => setMenuOpen(false));
+  }
+
   const logoutBtn = container.querySelector('#topbarLogoutBtn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
@@ -56,18 +80,24 @@ export function renderTopbar(container) {
   }
 
   const themeToggleBtn = container.querySelector('#themeToggleBtn');
+  const themeSelect = container.querySelector('#themeSelect');
+  const updateThemeControls = () => {
+    const theme = store.getTheme();
+    if (themeToggleBtn) themeToggleBtn.textContent = theme === 'dark' ? '🌙' : '☀️';
+    if (themeSelect) themeSelect.value = theme;
+  };
+
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', () => {
       store.toggleTheme();
-      renderTopbar(container);
+      updateThemeControls();
     });
   }
 
-  const themeSelect = container.querySelector('#themeSelect');
   if (themeSelect) {
     themeSelect.addEventListener('change', (e) => {
       store.setTheme(e.target.value);
-      renderTopbar(container);
+      updateThemeControls();
     });
   }
 }

@@ -2506,64 +2506,6 @@ input, select, textarea {
   display: block;
 }
 
-/* Mobile hamburger */
-.mobile-header {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 56px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  z-index: 98;
-  padding: 0 var(--space-md);
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: var(--shadow-sm);
-}
-
-.dark-theme .mobile-header {
-  background: linear-gradient(to right, #16213E 0%, #1F3A52 100%) !important;
-  border-bottom-color: #253555 !important;
-}
-
-.mobile-header .menu-btn {
-  color: var(--color-text);
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.mobile-header .menu-btn:hover {
-  color: var(--color-gold);
-}
-
-.dark-theme .mobile-header .menu-btn {
-  color: #B0B0C0 !important;
-}
-
-.dark-theme .mobile-header .menu-btn:hover {
-  color: #D4BC9A !important;
-}
-
-.mobile-header .mobile-logo {
-  font-family: var(--font-display);
-  color: var(--color-text);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.dark-theme .mobile-header .mobile-logo {
-  color: #F5F5FA !important;
-}
-
 /* ============================================================
    RESPONSIVE
    ============================================================ */
@@ -2595,14 +2537,6 @@ input, select, textarea {
     gap: 8px;
   }
 
-  .mobile-header {
-    display: flex;
-  }
-
-  .admin-topbar {
-    z-index: 90;
-  }
-
   .sidebar {
     transform: translateX(-100%);
     width: var(--sidebar-width);
@@ -2622,7 +2556,7 @@ input, select, textarea {
 
   .admin-content {
     margin-left: 0;
-    padding: 72px var(--space-md) 24px;
+    padding: 24px var(--space-md);
   }
 
   .admin-page-header h1 {
@@ -2685,57 +2619,6 @@ input, select, textarea {
 @media (max-width: 480px) {
   .hero {
     padding: var(--space-xl) var(--space-md);
-  }
-
-  .admin-topbar-container {
-    height: auto;
-    min-height: 64px;
-    padding: 8px var(--space-md);
-  }
-
-  .topbar-spacer {
-    display: none;
-  }
-
-  .topbar-right-group {
-    width: 100%;
-    min-width: 0;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .topbar-user-section {
-    min-width: 0;
-    flex: 1;
-    gap: 8px;
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .topbar-user-avatar,
-  .topbar-theme-btn,
-  .topbar-logout-btn {
-    width: 36px;
-    height: 36px;
-  }
-
-  .topbar-user-name {
-    max-width: 80px;
-  }
-
-  .topbar-user-role {
-    display: none;
-  }
-
-  .topbar-theme-switcher {
-    flex-shrink: 0;
-    gap: 6px;
-  }
-
-  .topbar-theme-select {
-    width: 70px;
-    min-width: 0;
-    padding: 8px 5px;
   }
 
   .hero-content h1 {
@@ -3184,6 +3067,114 @@ input, select, textarea {
 .dark-theme .topbar-logout-btn:hover {
   background: rgba(255, 107, 107, 0.25);
   color: #FFB0B0;
+}
+
+.topbar-mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+
+.topbar-menu-btn:hover {
+  color: var(--color-gold);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.topbar-mobile-logo {
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dark-theme .topbar-menu-btn {
+  color: #B0B0C0;
+}
+
+.dark-theme .topbar-menu-btn:hover {
+  color: #D4BC9A;
+}
+
+@media (max-width: 1024px) {
+  .admin-topbar-container {
+    height: 64px;
+    gap: 16px;
+    padding: 0 var(--space-md);
+  }
+
+  .topbar-mobile-brand {
+    display: flex;
+  }
+
+  .topbar-menu-btn {
+    display: flex;
+  }
+
+  .topbar-spacer {
+    display: none;
+  }
+
+  .topbar-right-group {
+    gap: var(--space-md);
+    margin-left: auto;
+  }
+
+  .admin-content {
+    padding: 24px var(--space-md);
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-topbar-container {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .topbar-mobile-brand {
+    gap: 8px;
+  }
+
+  .topbar-menu-btn,
+  .topbar-action-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .topbar-mobile-logo {
+    max-width: 140px;
+    font-size: 14px;
+  }
+
+  .topbar-right-group {
+    gap: 8px;
+  }
+
+  .topbar-user-section,
+  .topbar-theme-select {
+    display: none;
+  }
+
+  .topbar-theme-switcher {
+    gap: 0;
+  }
 }
 
 /* Dark Theme Sidebar */
