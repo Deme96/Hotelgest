@@ -1,0 +1,445 @@
+﻿// ============================================================
+// Dunia Hotel - Pool Billing Page (Faturação da Piscina)
+// ============================================================
+
+import { store , formatCurrency } from '../store.js';
+import { t } from '../i18n.js';
+
+const SERVICE_TYPES = [
+  { value: 'daily_access', label: 'Acesso Diário', defaultPrice: 50.00 },
+  { value: 'weekly_package', label: 'Pacote Semanal', defaultPrice: 250.00 },
+  { value: 'towel_rental', label: 'Aluguel de Toalha', defaultPrice: 15.00 },
+  { value: 'swimming_lesson', label: 'Aula de Natação', defaultPrice: 80.00 },
+  { value: 'pool_party', label: 'Festa na Piscina', defaultPrice: 500.00 },
+  { value: 'locker_rental', label: 'Aluguel de Armário', defaultPrice: 10.00 },
+  { value: 'other', label: 'Outro', defaultPrice: 0.00 },
+];
+
+const INVOICE_STATUS_LABELS = {
+  paid: 'Pago',
+  pending: 'Pendente',
+  cancelled: 'Cancelado',
+};
+
+
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function getServiceLabel(value) {
+  return SERVICE_TYPES.find(s => s.value === value)?.label || value;
+}
+
+export function renderPool(container) {
+  const invoices = store.getPoolInvoices();
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  const monthRevenue = store.getPoolRevenue(year, month);
+  const totalAccess = invoices.filter(i => i.status !== 'cancelled' && new Date(i.date).getMonth() === month && new Date(i.date).getFullYear() === year).length;
+  const pendingInvoices = invoices.filter(i => i.status === 'pending');
+  const pendingTotal = pendingInvoices.reduce((s, i) => s + i.total, 0);
+  const totalRevenue = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0);
+
+  const sorted = [...invoices].sort((a, b) => {
+    const dateCompare = b.date.localeCompare(a.date);
+    if (dateCompare !== 0) return dateCompare;
+    return (b.time_in || '').localeCompare(a.time_in || '');
+  });
+
+  container.innerHTML = `
+    <div class="admin-page-header animate-fade-in">
+      <div>
+        <h1>Piscina</h1>
+        <p>Faturação e gestão de acessos à piscina</p>
+      </div>
+      <button class="btn btn-primary" id="addPoolInvoiceBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Nova Fatura
+      </button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid stagger">
+      <div class="kpi-card kpi-revenue">
+        <div class="kpi-header">
+          <span class="kpi-label">Receita Mensal Piscina</span>
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+          </div>
+        </div>
+        <div class="kpi-value">${formatCurrency(monthRevenue)}</div>
+      </div>
+      <div class="kpi-card kpi-occupancy">
+        <div class="kpi-header">
+          <span class="kpi-label">Acessos no Mês</span>
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+          </div>
+        </div>
+        <div class="kpi-value">${totalAccess}</div>
+      </div>
+      <div class="kpi-card kpi-expenses">
+        <div class="kpi-header">
+          <span class="kpi-label">Faturas Pendentes</span>
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          </div>
+        </div>
+        <div class="kpi-value">${pendingInvoices.length} <small style="font-size:14px;font-family:var(--font-body);">(${formatCurrency(pendingTotal)})</small></div>
+      </div>
+      <div class="kpi-card kpi-balance">
+        <div class="kpi-header">
+          <span class="kpi-label">Receita Total</span>
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          </div>
+        </div>
+        <div class="kpi-value" style="color:var(--color-confirmed);">${formatCurrency(totalRevenue)}</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container animate-fade-in-up" style="animation-delay:0.2s;">
+      <table class="data-table" id="poolTable">
+        <thead>
+          <tr>
+            <th>Hóspede</th>
+            <th>Serviço</th>
+            <th>${t('lbl.date')}</th>
+            <th>Horário</th>
+            <th>Qtd.</th>
+            <th>Total</th>
+            <th>${t('lbl.status')}</th>
+            <th>${t('lbl.actions')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(i => renderPoolRow(i)).join('')}
+          ${sorted.length === 0 ? `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--color-text-muted);">Nenhuma fatura registada.</td></tr>` : ''}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="poolModal" style="display:none;">
+      <div class="modal-content" id="poolModalContent"></div>
+    </div>
+  `;
+
+  // Add invoice
+  document.getElementById('addPoolInvoiceBtn').addEventListener('click', () => {
+    openPoolInvoiceModal(null, container);
+  });
+
+  // Table action events
+  container.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('.edit-pool-btn');
+    const deleteBtn = e.target.closest('.delete-pool-btn');
+    const payBtn = e.target.closest('.pay-pool-btn');
+    const cancelBtn = e.target.closest('.cancel-pool-btn');
+
+    if (editBtn) {
+      const invoice = store.getPoolInvoiceById(editBtn.dataset.id);
+      if (invoice) openPoolInvoiceModal(invoice, container);
+    }
+    if (deleteBtn) {
+      if (confirm('Tem certeza que deseja excluir esta fatura?')) {
+        store.deletePoolInvoice(deleteBtn.dataset.id);
+        renderPool(container);
+      }
+    }
+    if (payBtn) {
+      store.updatePoolInvoice(payBtn.dataset.id, { status: 'paid' });
+      renderPool(container);
+    }
+    if (cancelBtn) {
+      store.updatePoolInvoice(cancelBtn.dataset.id, { status: 'cancelled' });
+      renderPool(container);
+    }
+    const printTicketBtn = e.target.closest('.print-pool-ticket-btn');
+    if (printTicketBtn) {
+      printPoolTicket(printTicketBtn.dataset.id);
+    }
+  });
+
+  // Modal overlay
+  document.getElementById('poolModal').addEventListener('click', (e) => {
+    if (e.target.id === 'poolModal') closePoolModal();
+  });
+}
+
+function printPoolTicket(invoiceId) {
+  const invoice = store.getPoolInvoiceById(invoiceId);
+  if (!invoice) return;
+
+  const qrData = `Piscina|${invoice.id}|${invoice.guest_name}|${invoice.date}|${invoice.total}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}`;
+  const systemLogo = store.getSetting('systemLogo', '🏨');
+  const logoHtml = systemLogo.startsWith('data:image') 
+    ? `<img src="${systemLogo}" alt="Logo" style="width:70px; height:70px; border-radius:12px; object-fit:contain;" />`
+    : `<div style="width:70px; height:70px; font-size:48px; display:flex; align-items:center; justify-content:center;">${systemLogo}</div>`;
+
+  const printWindow = window.open('', '_blank', 'width=1050,height=300');
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Pulseira Piscina</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; background: #fff; }
+          .page { width: 1000px; height: 200px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+          .wristband {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #0f4c81 0%, #0f4c81 22%, #fff 22%, #fff 78%, #0f4c81 78%, #0f4c81 100%);
+            border-radius: 100px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+            padding: 15px 25px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+            border: 2px solid #0a3558;
+            position: relative;
+            overflow: hidden;
+          }
+          .wristband::before,
+          .wristband::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 100px;
+            height: 100%;
+            background: repeating-linear-gradient(
+              45deg,
+              #d4d4d4,
+              #d4d4d4 10px,
+              #ffffff 10px,
+              #ffffff 20px
+            );
+            border: 1px solid #999;
+          }
+          .wristband::before { left: -60px; }
+          .wristband::after { right: -60px; }
+          .content { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; width: 100%; height: 100%; }
+          .logo-section { display: flex; align-items: center; justify-content: center; }
+          .qr-section { display: flex; align-items: center; justify-content: center; }
+          .qr-section img { width: 140px; height: 140px; border-radius: 10px; background: #fff; padding: 3px; }
+          .info-section { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+          .company { font-size: 20px; font-weight: bold; color: #0f4c81; letter-spacing: 1px; text-transform: uppercase; }
+          .guest { font-size: 28px; font-weight: bold; color: #0f4c81; line-height: 1.1; max-width: 500px; }
+          @media print {
+            body { margin: 0; padding: 0; }
+            .page { width: 100%; height: 100%; padding: 0; margin: 0; page-break-after: always; }
+            .wristband { box-shadow: none; border-width: 1px; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          <div class="wristband">
+            <div class="content">
+              <div class="logo-section">${logoHtml}</div>
+              <div class="qr-section">
+                <img src="${qrUrl}" alt="QR Code" />
+              </div>
+              <div class="info-section">
+                <div class="company">Dunia Hotel</div>
+                <div class="guest">${invoice.guest_name}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    printWindow.print();
+    printWindow.close();
+  }, 250);
+}
+
+function renderPoolRow(invoice) {
+  const statusBadgeClass = invoice.status === 'paid' ? 'confirmed' : invoice.status === 'pending' ? 'pending' : 'cancelled';
+  const timeRange = invoice.time_out ? `${invoice.time_in} — ${invoice.time_out}` : `${invoice.time_in} — ...`;
+
+  return `
+    <tr>
+      <td><strong>${invoice.guest_name}</strong>
+        ${invoice.notes ? `<div style="font-size:12px;color:var(--color-text-muted);">${invoice.notes}</div>` : ''}
+      </td>
+      <td>
+        <span class="badge badge-pool-service">${getServiceLabel(invoice.service_type)}</span>
+      </td>
+      <td>${formatDate(invoice.date)}</td>
+      <td>${timeRange}</td>
+      <td style="text-align:center;">${invoice.quantity}</td>
+      <td style="font-weight:600;color:var(--color-navy);">${formatCurrency(invoice.total)}</td>
+      <td><span class="badge badge-${statusBadgeClass}">${INVOICE_STATUS_LABELS[invoice.status]}</span></td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${invoice.status === 'pending' ? `
+            <button class="btn btn-ghost btn-sm pay-pool-btn" data-id="${invoice.id}" title="Marcar como Pago" style="color:var(--color-confirmed);font-size:12px;">
+              💰 Pagar
+            </button>
+            <button class="btn btn-ghost btn-sm cancel-pool-btn" data-id="${invoice.id}" title="Cancelar" style="color:var(--color-cancelled);font-size:12px;">
+              ✕
+            </button>
+          ` : ''}
+          <button class="btn btn-ghost btn-sm print-pool-ticket-btn" data-id="${invoice.id}" title="Imprimir Ticket" style="color:var(--color-navy);font-size:12px;">
+            🎫 Ticket
+          </button>
+          <button class="btn btn-ghost btn-icon edit-pool-btn" data-id="${invoice.id}" title="Editar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          </button>
+          <button class="btn btn-ghost btn-icon delete-pool-btn" data-id="${invoice.id}" title="Excluir" style="color:var(--color-cancelled);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function openPoolInvoiceModal(invoice, parentContainer) {
+  const isEdit = !!invoice;
+  const modal = document.getElementById('poolModal');
+  const content = document.getElementById('poolModalContent');
+  const today = new Date().toISOString().split('T')[0];
+
+  content.innerHTML = `
+    <div class="modal-header">
+      <h2>${isEdit ? 'Editar Fatura' : 'Nova Fatura — Piscina'}</h2>
+      <button class="modal-close" id="closePoolModal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="poolInvoiceForm">
+        <div class="form-group">
+          <label class="form-label">Nome do Hóspede *</label>
+          <input type="text" class="form-input" id="poolGuestName" value="${isEdit ? invoice.guest_name : ''}" required placeholder="Nome completo">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tipo de Serviço *</label>
+            <select class="form-select" id="poolServiceType" required>
+              ${SERVICE_TYPES.map(s => `<option value="${s.value}" data-price="${s.defaultPrice}" ${isEdit && invoice.service_type === s.value ? 'selected' : ''}>${s.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data *</label>
+            <input type="date" class="form-input" id="poolDate" value="${isEdit ? invoice.date : today}" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Hora de Entrada</label>
+            <input type="time" class="form-input" id="poolTimeIn" value="${isEdit ? invoice.time_in : '09:00'}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora de Saída</label>
+            <input type="time" class="form-input" id="poolTimeOut" value="${isEdit && invoice.time_out ? invoice.time_out : ''}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Quantidade *</label>
+            <input type="number" class="form-input" id="poolQuantity" min="1" value="${isEdit ? invoice.quantity : '1'}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Preço Unitário (XOF) *</label>
+            <input type="number" class="form-input" id="poolUnitPrice" min="0" step="0.01" value="${isEdit ? invoice.unit_price : SERVICE_TYPES[0].defaultPrice}" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Total (XOF)</label>
+            <input type="text" class="form-input" id="poolTotal" value="${isEdit ? formatCurrency(invoice.total) : formatCurrency(SERVICE_TYPES[0].defaultPrice)}" readonly style="background:var(--color-cream);font-weight:700;color:var(--color-navy);">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status *</label>
+            <select class="form-select" id="poolStatus" required>
+              <option value="pending" ${isEdit && invoice.status === 'pending' ? 'selected' : ''}>Pendente</option>
+              <option value="paid" ${isEdit && invoice.status === 'paid' ? 'selected' : ''}>Pago</option>
+              <option value="cancelled" ${isEdit && invoice.status === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observações</label>
+          <textarea class="form-textarea" id="poolNotes" placeholder="Notas adicionais...">${isEdit ? invoice.notes || '' : ''}</textarea>
+        </div>
+        <div class="modal-footer" style="padding:0;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="cancelPoolBtn">${t('btn.cancel')}</button>
+          <button type="submit" class="btn btn-primary">${isEdit ? 'Guardar' : 'Criar Fatura'}</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+
+  // Auto-update price when service type changes
+  const serviceSelect = document.getElementById('poolServiceType');
+  const unitPriceInput = document.getElementById('poolUnitPrice');
+  const quantityInput = document.getElementById('poolQuantity');
+  const totalInput = document.getElementById('poolTotal');
+
+  function updateTotal() {
+    const qty = parseInt(quantityInput.value) || 1;
+    const price = parseFloat(unitPriceInput.value) || 0;
+    totalInput.value = formatCurrency(qty * price);
+  }
+
+  serviceSelect.addEventListener('change', () => {
+    const selected = serviceSelect.options[serviceSelect.selectedIndex];
+    unitPriceInput.value = selected.dataset.price;
+    updateTotal();
+  });
+
+  quantityInput.addEventListener('input', updateTotal);
+  unitPriceInput.addEventListener('input', updateTotal);
+
+  document.getElementById('closePoolModal').addEventListener('click', closePoolModal);
+  document.getElementById('cancelPoolBtn').addEventListener('click', closePoolModal);
+
+  document.getElementById('poolInvoiceForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const qty = parseInt(document.getElementById('poolQuantity').value);
+    const unitPrice = parseFloat(document.getElementById('poolUnitPrice').value);
+
+    const data = {
+      guest_name: document.getElementById('poolGuestName').value,
+      service_type: document.getElementById('poolServiceType').value,
+      date: document.getElementById('poolDate').value,
+      time_in: document.getElementById('poolTimeIn').value,
+      time_out: document.getElementById('poolTimeOut').value,
+      quantity: qty,
+      unit_price: unitPrice,
+      total: qty * unitPrice,
+      status: document.getElementById('poolStatus').value,
+      notes: document.getElementById('poolNotes').value,
+    };
+
+    if (isEdit) {
+      store.updatePoolInvoice(invoice.id, data);
+    } else {
+      store.addPoolInvoice(data);
+    }
+
+    closePoolModal();
+    renderPool(parentContainer);
+  });
+}
+
+function closePoolModal() {
+  document.getElementById('poolModal').style.display = 'none';
+}
+
