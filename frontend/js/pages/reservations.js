@@ -318,7 +318,7 @@ function openBillingModal(reservationId, guestName, amount, invoiceId = null, co
   document.getElementById('generateBilling').addEventListener('click', () => {
     const paymentMethod = paymentMethodSelect.value;
     if (!paymentMethod) {
-      alert('Por favor, selecione uma forma de pagamento.');
+      alert('Selecione um método de pagamento.');
       return;
     }
 
@@ -507,7 +507,7 @@ function collectPaymentDetails(method) {
     const cardHolder = document.getElementById('paymentCardHolder')?.value.trim();
     const authCode = document.getElementById('paymentAuthCode')?.value.trim();
     if (!cardNumber || !cardExpiry || !cardHolder) {
-      alert('Por favor, preencha todos os dados do cartão.');
+      alert('Preencha todos os dados do cartão.');
       return null;
     }
     return { ...details, cardNumber, cardExpiry, cardHolder, authCode };
@@ -518,7 +518,7 @@ function collectPaymentDetails(method) {
     const entity = document.getElementById('paymentBankName')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!bankName || !reference) {
-      alert('Por favor, preencha banco/entidade e referência.');
+      alert('Preencha o banco ou entidade e a referência.');
       return null;
     }
     return { ...details, bankName, entity, reference };
@@ -528,7 +528,7 @@ function collectPaymentDetails(method) {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!pixKey) {
-      alert('Por favor, insira a chave PIX.');
+      alert('Introduza a chave PIX.');
       return null;
     }
     return { ...details, pixKey, reference, qrGenerated: true };
@@ -538,7 +538,7 @@ function collectPaymentDetails(method) {
     const walletNumber = document.getElementById('paymentWalletNumber')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!walletNumber || !reference) {
-      alert('Por favor, preencha o número e a referência do pagamento.');
+      alert('Preencha o número e a referência do pagamento.');
       return null;
     }
     return { ...details, walletNumber, reference };
@@ -549,7 +549,7 @@ function collectPaymentDetails(method) {
     const swift = document.getElementById('paymentSwift')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!iban || !swift) {
-      alert('Por favor, preencha IBAN e SWIFT/BIC.');
+      alert('Preencha o IBAN e o SWIFT/BIC.');
       return null;
     }
     return { ...details, iban, swift, reference };
@@ -560,7 +560,7 @@ function collectPaymentDetails(method) {
     const chequeNumber = document.getElementById('paymentChequeNumber')?.value.trim();
     const chequeDate = document.getElementById('paymentChequeDate')?.value;
     if (!bankName || !chequeNumber || !chequeDate) {
-      alert('Por favor, preencha os dados do cheque.');
+      alert('Preencha os dados do cheque.');
       return null;
     }
     return { ...details, bankName, chequeNumber, chequeDate };
@@ -569,7 +569,7 @@ function collectPaymentDetails(method) {
   if (method === 'voucher') {
     const voucherCode = document.getElementById('paymentVoucherCode')?.value.trim();
     if (!voucherCode) {
-      alert('Por favor, preencha o código do voucher.');
+      alert('Preencha o código do vale.');
       return null;
     }
     return { ...details, voucherCode };
@@ -663,7 +663,7 @@ function generateInvoice(reservationId, guestName, amount, paymentMethod, paymen
   printInvoice(invoice, reservation);
 
   const message = invoiceId ? `Fatura ${invoiceNumber} atualizada com sucesso!` : `Fatura ${invoiceNumber} gerada com sucesso!`;
-  alert(`✅ ${message}\nForma de pagamento: ${paymentMethod.replace(/_/g, ' ')}`);
+  alert(`✅ ${message}\nMétodo de pagamento: ${paymentMethod.replace(/_/g, ' ')}`);
 }
 
 function printInvoice(invoice, reservation) {

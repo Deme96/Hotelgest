@@ -226,7 +226,7 @@ function bindRestaurantEvents(container) {
     const deleteResBtn = target.closest('.delete-res-btn');
     if (deleteResBtn) {
       const res = store.getTableReservationById(deleteResBtn.dataset.id);
-      if (res && confirm('Tem certeza que deseja apagar esta reserva?')) {
+      if (res && confirm('Tem a certeza de que pretende eliminar esta reserva?')) {
         if (res.table_id && res.status !== 'completed' && res.status !== 'cancelled') {
           store.updateTable(res.table_id, { status: 'available' });
         }
@@ -244,7 +244,7 @@ function bindRestaurantEvents(container) {
     }
 
     const deleteMenuItemBtn = target.closest('.delete-menu-item-btn');
-    if (deleteMenuItemBtn && confirm('Remover este item?')) {
+    if (deleteMenuItemBtn && confirm('Eliminar este artigo?')) {
       store.deleteMenuItem(deleteMenuItemBtn.dataset.id);
       renderRestaurant(container);
       return;
@@ -431,7 +431,7 @@ function openTableModal(table, parentContainer) {
 
   if (isEdit) {
     document.getElementById('deleteTableBtn').addEventListener('click', () => {
-      if (confirm('Excluir esta mesa?')) {
+      if (confirm('Eliminar esta mesa?')) {
         store.deleteTable(table.id);
         closeModal();
         renderRestaurant(parentContainer);
@@ -447,7 +447,7 @@ function openTableModal(table, parentContainer) {
     e.preventDefault();
     const tableNumberValue = (document.getElementById('tableNumber').value || '').toString().trim();
     if (!tableNumberValue) {
-      alert('Número/Nome da mesa é obrigatório');
+      alert('O número ou nome da mesa é obrigatório.');
       document.getElementById('tableNumber').focus();
       return;
     }
@@ -951,8 +951,8 @@ function openOrderModal(order, parentContainer) {
     const guestName = document.getElementById('orderGuestName').value;
     const tableId = document.getElementById('orderTableId').value;
     
-    if (!guestName || !tableId) return alert('Preencha o cliente e a mesa.');
-    if (currentItems.length === 0) return alert('Adicione pelo menos um item.');
+    if (!guestName || !tableId) return alert('Indique o nome do cliente e selecione uma mesa.');
+    if (currentItems.length === 0) return alert('Adicione, pelo menos, um artigo.');
 
     const total = currentItems.reduce((sum, item) => sum + (item.price * (item.qty || 1)), 0);
     const previousTableId = isEdit && order ? order.table_id : null;
@@ -1267,7 +1267,7 @@ function bindQRCodeButtons(method) {
   generateQrBtn.addEventListener('click', () => {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     if (!pixKey) {
-      alert('Por favor, insira a chave PIX antes de gerar o QR.');
+      alert('Introduza a chave PIX antes de gerar o código QR.');
       return;
     }
     const qrImage = document.getElementById('paymentQrImage');
@@ -1286,7 +1286,7 @@ function collectPaymentDetails(method) {
     const cardHolder = document.getElementById('paymentCardHolder')?.value.trim();
     const authCode = document.getElementById('paymentAuthCode')?.value.trim();
     if (!cardNumber || !cardExpiry || !cardHolder) {
-      alert('Por favor, preencha todos os dados do cartão.');
+      alert('Preencha todos os dados do cartão.');
       return null;
     }
     return { ...details, cardNumber, cardExpiry, cardHolder, authCode };
@@ -1296,7 +1296,7 @@ function collectPaymentDetails(method) {
     const entity = document.getElementById('paymentEntity')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!entity || !reference) {
-      alert('Por favor, preencha entidade e referência Multibanco.');
+      alert('Preencha a entidade e a referência Multibanco.');
       return null;
     }
     return { ...details, entity, reference };
@@ -1306,7 +1306,7 @@ function collectPaymentDetails(method) {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!pixKey) {
-      alert('Por favor, insira a chave PIX.');
+      alert('Introduza a chave PIX.');
       return null;
     }
     return { ...details, pixKey, reference, qrGenerated: true };
@@ -1316,7 +1316,7 @@ function collectPaymentDetails(method) {
     const walletNumber = document.getElementById('paymentWalletNumber')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!walletNumber || !reference) {
-      alert('Por favor, preencha o número e a referência do pagamento.');
+      alert('Preencha o número e a referência do pagamento.');
       return null;
     }
     return { ...details, walletNumber, reference }; 
@@ -1327,7 +1327,7 @@ function collectPaymentDetails(method) {
     const swift = document.getElementById('paymentSwift')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!iban || !swift) {
-      alert('Por favor, preencha IBAN e SWIFT/BIC.');
+      alert('Preencha o IBAN e o SWIFT/BIC.');
       return null;
     }
     return { ...details, iban, swift, reference };

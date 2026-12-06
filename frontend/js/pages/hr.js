@@ -307,7 +307,7 @@ function renderEmployeesList(container, parentContainer, employees, departments)
       if (emp) openEmployeeModal(emp, parentContainer, departments);
     }
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja excluir este funcionário?')) {
+      if (confirm('Tem a certeza de que pretende eliminar este funcionário?')) {
         store.deleteEmployee(deleteBtn.dataset.id);
         renderHR(parentContainer);
       }
@@ -423,12 +423,12 @@ function renderAttendanceList(container, parentContainer, employees, departments
             });
             renderHR(parentContainer);
           }).catch(err => {
-            alert('Falha na biometria: ' + err.message);
+            alert('Falha na verificação biométrica: ' + err.message);
             punchInBtn.textContent = 'Registrar Entrada';
             punchInBtn.disabled = false;
           });
         } else {
-          alert('Este funcionário não tem uma impressão digital cadastrada! Por favor, vá à aba "Funcionários" e edite o perfil para registar o leitor biométrico primeiro.');
+          alert('Este funcionário não tem uma impressão digital registada. Aceda ao separador «Funcionários» e edite o perfil para configurar o leitor biométrico.');
           openAttendanceModal(null, emp, today, parentContainer);
         }
       }
@@ -451,12 +451,12 @@ function renderAttendanceList(container, parentContainer, employees, departments
               });
               renderHR(parentContainer);
             }).catch(err => {
-              alert('Falha na biometria: ' + err.message);
+              alert('Falha na verificação biométrica: ' + err.message);
               punchOutBtn.textContent = 'Registrar Saída';
               punchOutBtn.disabled = false;
             });
           } else {
-            alert('Este funcionário não tem uma impressão digital cadastrada! O ponto será finalizado manualmente.');
+            alert('Este funcionário não tem uma impressão digital registada. O registo de saída será efetuado manualmente.');
             const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
             store.updateAttendanceRecord(record.id, {
               time_out: time,

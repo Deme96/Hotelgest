@@ -147,7 +147,7 @@ export function renderPool(container) {
       if (invoice) openPoolInvoiceModal(invoice, container);
     }
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja excluir esta fatura?')) {
+      if (confirm('Tem a certeza de que pretende eliminar esta fatura?')) {
         store.deletePoolInvoice(deleteBtn.dataset.id);
         renderPool(container);
       }

@@ -13,11 +13,14 @@ const ACCOMMODATION_TYPES = [
   { value: 'apartamento', label: 'Apartamento' },
   { value: 'chale', label: 'Chalé' },
   { value: 'villa', label: 'Villa' },
+  { value: 'reuniao', label: 'Sala de Reunião' },
+  { value: 'conferencia', label: 'Sala de Conferência' },
 ];
 
 
 
 let editingRoom = null;
+let imagePreviewUrl = null;
 
 export function renderRooms(container) {
   const rooms = store.getRoomTypes();
@@ -55,7 +58,7 @@ export function renderRooms(container) {
       if (room) openRoomModal(room, container);
     }
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja excluir este cómodo?')) {
+      if (confirm('Tem a certeza de que pretende eliminar este alojamento?')) {
         store.deleteRoomType(deleteBtn.dataset.id);
         renderRooms(container);
       }
@@ -158,8 +161,14 @@ function openRoomModal(room, parentContainer) {
           <input type="number" class="form-input" id="roomPrice" min="0" step="0.01" value="${isEdit ? room.price_per_night : ''}" required placeholder="150.00">
         </div>
         <div class="form-group">
-          <label class="form-label">URL da Imagem</label>
-          <input type="url" class="form-input" id="roomImage" value="${isEdit ? room.image_url : ''}" placeholder="https://...">
+          <label class="form-label" for="roomImage">URL da imagem (opcional)</label>
+          <input type="url" class="form-input" id="roomImage" value="${isEdit && !room.image_url?.startsWith('data:image/') ? room.image_url : ''}" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="roomImageFile">Ou carregue uma imagem do computador</label>
+          <input type="file" class="form-input" id="roomImageFile" accept="image/jpeg,image/png,image/webp">
+          <small style="display:block;margin-top:6px;color:var(--color-text-light);">Imagens até 10 MB. Serão reduzidas para guardar no navegador.</small>
+          <img id="roomImagePreview" src="${isEdit ? room.image_url : ''}" alt="Pré-visualização da imagem" style="display:${isEdit && room.image_url ? 'block' : 'none'};width:100%;max-height:180px;object-fit:cover;margin-top:10px;border-radius:8px;">
         </div>
         <div class="form-group">
           <label class="form-label">Comodidades</label>
@@ -182,6 +191,63 @@ function openRoomModal(room, parentContainer) {
   let currentAmenities = [...amenities];
   const tagsContainer = document.getElementById('tagsContainer');
   const tagInput = document.getElementById('tagInput');
+  const imageInput = document.getElementById('roomImage');
+  const imageFileInput = document.getElementById('roomImageFile');
+  const imagePreview = document.getElementById('roomImagePreview');
+  const roomTypeInput = document.getElementById('roomType');
+  const capacityInput = document.getElementById('roomCapacity');
+  const updateCapacityLimit = () => {
+    const capacityLimits = { reuniao: 50, conferencia: 100 };
+    capacityInput.max = capacityLimits[roomTypeInput.value] || 20;
+  };
+
+  roomTypeInput.addEventListener('change', updateCapacityLimit);
+  updateCapacityLimit();
+
+  imageInput.addEventListener('input', () => {
+    if (imageFileInput.files.length) {
+      imageFileInput.value = '';
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+        imagePreviewUrl = null;
+      }
+    }
+    if (imageInput.value) {
+      imagePreview.src = imageInput.value;
+      imagePreview.style.display = 'block';
+    } else if (!room?.image_url?.startsWith('data:image/')) {
+      imagePreview.style.display = 'none';
+    }
+  });
+
+  imageFileInput.addEventListener('change', () => {
+    const [file] = imageFileInput.files;
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      alert('Selecione uma imagem JPEG, PNG ou WebP válida.');
+      imageFileInput.value = '';
+      if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+      imagePreviewUrl = null;
+      const fallbackImage = imageInput.value || room?.image_url || '';
+      imagePreview.src = fallbackImage;
+      imagePreview.style.display = fallbackImage ? 'block' : 'none';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert('A imagem não pode exceder 10 MB.');
+      imageFileInput.value = '';
+      if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+      imagePreviewUrl = null;
+      const fallbackImage = imageInput.value || room?.image_url || '';
+      imagePreview.src = fallbackImage;
+      imagePreview.style.display = fallbackImage ? 'block' : 'none';
+      return;
+    }
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = URL.createObjectURL(file);
+    imagePreview.src = imagePreviewUrl;
+    imagePreview.style.display = 'block';
+  });
 
   tagsContainer.addEventListener('click', (e) => {
     const remove = e.target.closest('.tag-remove');
@@ -213,8 +279,18 @@ function openRoomModal(room, parentContainer) {
   document.getElementById('cancelRoomBtn').addEventListener('click', closeRoomModal);
 
   // Submit
-  document.getElementById('roomForm').addEventListener('submit', (e) => {
+  document.getElementById('roomForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    let uploadedImage = '';
+    const [imageFile] = imageFileInput.files;
+    if (imageFile) {
+      try {
+        uploadedImage = await compressImage(imageFile);
+      } catch (error) {
+        alert(error.message);
+        return;
+      }
+    }
     const data = {
       name: document.getElementById('roomName').value,
       description: document.getElementById('roomDesc').value,
@@ -223,14 +299,19 @@ function openRoomModal(room, parentContainer) {
       capacity: parseInt(document.getElementById('roomCapacity').value),
       total_rooms: parseInt(document.getElementById('roomTotal').value),
       price_per_night: parseFloat(document.getElementById('roomPrice').value),
-      image_url: document.getElementById('roomImage').value,
+      image_url: uploadedImage || imageInput.value || room?.image_url || '',
       amenities: currentAmenities,
     };
 
-    if (isEdit) {
-      store.updateRoomType(room.id, data);
-    } else {
-      store.addRoomType(data);
+    try {
+      if (isEdit) {
+        store.updateRoomType(room.id, data);
+      } else {
+        store.addRoomType(data);
+      }
+    } catch (error) {
+      alert('Não foi possível guardar os dados. O armazenamento do navegador pode estar cheio. Remova algumas imagens e tente novamente.');
+      return;
     }
 
     closeRoomModal();
@@ -238,7 +319,53 @@ function openRoomModal(room, parentContainer) {
   });
 }
 
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler o ficheiro de imagem.'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('Não foi possível abrir o ficheiro de imagem.'));
+      image.onload = () => {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) {
+          reject(new Error('Não foi possível processar a imagem neste navegador.'));
+          return;
+        }
+
+        for (let maxDimension = 1280; maxDimension >= 640; maxDimension = Math.floor(maxDimension * 0.8)) {
+          const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+          try {
+            for (const quality of [0.82, 0.7, 0.58, 0.48]) {
+              const compressed = canvas.toDataURL('image/jpeg', quality);
+              if (compressed.length <= 400 * 1024) {
+                resolve(compressed);
+                return;
+              }
+            }
+          } catch {
+            reject(new Error('Não foi possível processar a imagem neste navegador.'));
+            return;
+          }
+        }
+        reject(new Error('A imagem continua demasiado grande após a compressão. Escolha uma imagem mais pequena.'));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function closeRoomModal() {
+  if (imagePreviewUrl) {
+    URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = null;
+  }
   document.getElementById('roomModal').style.display = 'none';
   editingRoom = null;
 }

@@ -148,7 +148,7 @@ export function renderStock(container) {
       if (item) openStockItemModal(item, container);
     }
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja excluir este item?')) {
+      if (confirm('Tem a certeza de que pretende eliminar este artigo?')) {
         store.deleteStockItem(deleteBtn.dataset.id);
         renderStock(container);
       }

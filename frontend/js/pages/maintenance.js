@@ -205,7 +205,7 @@ function renderPrivileges(contentEl, parentContainer) {
       if (u) openUserModal(u, parentContainer);
     }
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja remover este utilizador?')) {
+      if (confirm('Tem a certeza de que pretende remover este utilizador?')) {
         store.deleteUser(deleteBtn.dataset.id);
         renderMaintenance(parentContainer);
       }
@@ -339,7 +339,7 @@ function renderSettings(contentEl, parentContainer) {
 
   // Reset data
   document.getElementById('resetDataBtn').addEventListener('click', () => {
-    if (confirm('Tem certeza? Todos os dados serão perdidos e restaurados ao estado inicial.')) {
+    if (confirm('Tem a certeza? Todos os dados serão perdidos e repostos ao estado inicial.')) {
       localStorage.clear();
       window.location.reload();
     }
@@ -707,7 +707,7 @@ function openUserModal(user, parentContainer) {
     // Check duplicate username (except when editing self)
     const existing = store.getUsers().find(u => u.username === data.username && (!isEdit || u.id !== user.id));
     if (existing) {
-      alert('Este nome de utilizador já está a ser utilizado!');
+      alert('Este nome de utilizador já está a ser utilizado.');
       return;
     }
 
@@ -780,7 +780,7 @@ function renderLogs(contentEl, parentContainer) {
   renderLogTable();
 
   document.getElementById('clearLogsBtn').addEventListener('click', () => {
-    if (confirm('Tem certeza que deseja limpar todos os logs do sistema?')) {
+    if (confirm('Tem a certeza de que pretende limpar todos os registos do sistema?')) {
       store.clearSystemLogs();
       renderMaintenance(parentContainer);
     }
@@ -884,7 +884,7 @@ function renderContentCMS(contentEl, parentContainer) {
     }
 
     const delNews = e.target.closest('.delete-news-btn');
-    if (delNews && confirm('Remover esta notícia?')) {
+    if (delNews && confirm('Eliminar esta notícia?')) {
       store.deleteNews(delNews.dataset.id);
       renderMaintenance(parentContainer);
     }
@@ -897,7 +897,7 @@ function renderContentCMS(contentEl, parentContainer) {
     }
 
     const delFaq = e.target.closest('.delete-faq-btn');
-    if (delFaq && confirm('Remover esta FAQ?')) {
+    if (delFaq && confirm('Eliminar esta pergunta frequente?')) {
       store.deleteFaq(delFaq.dataset.id);
       renderMaintenance(parentContainer);
     }

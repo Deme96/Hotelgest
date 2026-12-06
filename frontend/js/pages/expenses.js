@@ -131,7 +131,7 @@ export function renderExpenses(container) {
     }
 
     if (deleteBtn) {
-      if (confirm('Tem certeza que deseja excluir esta despesa?')) {
+      if (confirm('Tem a certeza de que pretende eliminar esta despesa?')) {
         store.deleteExpense(deleteBtn.dataset.id);
         renderExpenses(container);
       }
