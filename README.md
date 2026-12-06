@@ -33,12 +33,29 @@ iniciar_sistema.bat
 # 1. Instale dependências
 npm install
 
-# 2. Inicie o servidor
-node backend/server.js
+# 2. Crie seu arquivo local de configuração (opcional; PowerShell)
+Copy-Item .env.example .env
 
-# 3. Acesse no navegador
+# 3. Inicie o servidor (carrega as variáveis de .env)
+npm start
+
+# 4. Acesse no navegador
 http://localhost:8081
 ```
+
+### Deploy no Render
+
+Atualmente, o backend Express também serve os arquivos estáticos do frontend e a interface chama a API pela rota relativa `/api`. Portanto, publique os dois juntos em **um único Web Service** no Render:
+
+1. Envie o repositório para o GitHub e, no Render, crie um **New + → Web Service** conectado a esse repositório.
+2. Use a raiz do repositório como **Root Directory** (deixe o campo vazio).
+3. Configure **Build Command** como `npm ci` e **Start Command** como `npm start`.
+4. Em **Environment Variables**, adicione `NODE_ENV` com o valor `production`. Não defina `PORT`: o Render fornece essa variável automaticamente.
+5. Crie o serviço e aguarde o deploy. A URL pública do serviço serve tanto o frontend quanto as rotas `/api`.
+
+O arquivo `.env` serve apenas para desenvolvimento local; o `.env` real está ignorado pelo Git. No Render, configure variáveis pelo painel do serviço. Não existe variável de ambiente privada para o frontend atual: o navegador não consegue ler `.env`, e valores enviados ao cliente ficam públicos. O frontend e o backend estão configurados para a mesma origem; hospedar a interface como **Static Site** separado requer configurar uma URL pública de API e CORS, o que este projeto ainda não implementa.
+
+> **Atenção:** no estado atual, os dados são armazenados no `localStorage` do navegador e a autenticação é apenas demonstrativa. Antes de usar dados reais ou credenciais de clientes, implemente autenticação e persistência seguras no backend com um banco de dados.
 
 ## 👥 Usuários de Teste
 

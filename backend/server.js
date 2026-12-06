@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 ﻿const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -48,18 +50,19 @@ try {
 }
 
 app.listen(port, () => {
-  console.log(`Dunia Hotel backend de desenvolvimento rodando em http://localhost:${port}`);
+  console.log(`Dunia Hotel server escutando na porta ${port}`);
 
-  // Abre o navegador padrão apontando para o sistema (cross-platform)
-  const { exec } = require('child_process');
-  const url = `http://localhost:${port}`;
-  setTimeout(() => {
-    let cmd;
-    if (process.platform === 'win32') cmd = `start "" "${url}"`;
-    else if (process.platform === 'darwin') cmd = `open "${url}"`;
-    else cmd = `xdg-open "${url}"`;
-    exec(cmd, (err) => {
-      if (err) console.warn('Não foi possível abrir o navegador automaticamente:', err.message);
-    });
-  }, 600);
+  if (process.env.NODE_ENV !== 'production') {
+    const { exec } = require('child_process');
+    const url = `http://localhost:${port}`;
+    setTimeout(() => {
+      let cmd;
+      if (process.platform === 'win32') cmd = `start "" "${url}"`;
+      else if (process.platform === 'darwin') cmd = `open "${url}"`;
+      else cmd = `xdg-open "${url}"`;
+      exec(cmd, (err) => {
+        if (err) console.warn('Não foi possível abrir o navegador automaticamente:', err.message);
+      });
+    }, 600);
+  }
 });

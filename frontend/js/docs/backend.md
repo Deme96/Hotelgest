@@ -22,9 +22,12 @@ O backend atual é um serviço Express básico para desenvolvimento local. Ele s
 
 ## Como rodar
 
-1. Execute `npm install`.
-2. Execute `npm start`.
-3. Abra `http://localhost:8081`.
+1. Copie `.env.example` para `.env` na raiz do repositório (opcional).
+2. Execute `npm install`.
+3. Execute `npm start`.
+4. Abra `http://localhost:8081`.
+
+O backend carrega `.env` com `dotenv`. A porta local padrão é `8081`; em produção, o Render fornece `PORT`. Como este servidor também publica o frontend, o deploy recomendado no Render é um único **Web Service**, com `npm ci` como Build Command, `npm start` como Start Command e `NODE_ENV=production` configurado no painel. Não envie `.env` ao Git nem use o arquivo para configurar valores privados no navegador.
 
 ## Próximas melhorias
 

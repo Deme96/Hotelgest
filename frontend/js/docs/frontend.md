@@ -39,3 +39,7 @@ O frontend do Dunia Hotel é uma SPA construída em JavaScript puro, usando mód
 3. Defina novos métodos de armazenamento em `js/store.js`.
 4. Use eventos personalizados como `storeUpdated`, `languageUpdated` e `currencyUpdated` para atualização de UI.
 
+## Variáveis de ambiente
+
+O frontend é JavaScript estático, sem etapa de build, e é servido pelo backend na mesma origem. Por isso, não lê arquivos `.env`; chamadas de API devem usar caminhos relativos como `/api/logout`. Nunca coloque segredos em arquivos JavaScript ou em variáveis incorporadas ao frontend, pois esses valores ficam visíveis no navegador.
+
