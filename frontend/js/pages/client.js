@@ -44,7 +44,7 @@ export function renderClientPage(container) {
           ${logoHtml}
           <span>${systemName}</span>
         </div>
-        <div style="display:flex; gap:24px; align-items:center;">
+        <div class="hero-nav-actions">
           <a href="javascript:void(0)" onclick="document.getElementById('news').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.news')}</a>
           <a href="javascript:void(0)" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.faq')}</a>
           <a href="javascript:void(0)" onclick="document.getElementById('contato').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.contact')}</a>
@@ -116,7 +116,7 @@ export function renderClientPage(container) {
       <div style="max-width: var(--max-width); margin: 0 auto;">
         <h2 style="font-size: 32px; text-align: center; margin-bottom: 40px; color: var(--color-navy);">${t('client.newsSection')}</h2>
         <p style="color:var(--color-text-light);margin-bottom:32px;text-align:center;">${t('client.newsSub')}</p>
-        <div class="news-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+        <div class="news-grid">
           ${newsList.length === 0 ? `<p style="text-align:center;width:100%;">${t('client.noNews')}</p>` : newsList.map(n => `
           <div class="news-card" style="border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;">
             <div style="height: 160px; background: url('${n.image_url || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600'}') center/cover;"></div>

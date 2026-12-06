@@ -1198,6 +1198,12 @@ input, select, textarea {
   border-top: 1px solid rgba(255,255,255,0.08);
 }
 
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+}
+
 /* ---- Success Screen ---- */
 .success-screen {
   text-align: center;
@@ -1313,6 +1319,12 @@ input, select, textarea {
   background: var(--color-surface);
 }
 
+.admin-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .admin-topbar {
   position: sticky;
   top: 0;
@@ -1325,11 +1337,13 @@ input, select, textarea {
   flex: 1;
   margin-left: var(--sidebar-width);
   min-height: 100vh;
+  min-width: 0;
 }
 
 /* Main Content Area */
 .admin-content {
   flex: 1;
+  min-width: 0;
   padding: 24px 32px;
   background: var(--color-surface);
   overflow-y: auto;
@@ -1902,8 +1916,15 @@ input, select, textarea {
 /* ---- Room Cards Admin ---- */
 .admin-rooms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: var(--space-lg);
+}
+
+.rooms-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
 }
 
 .admin-room-card {
@@ -2323,6 +2344,12 @@ input, select, textarea {
   border-bottom: 1px solid var(--color-border-light);
 }
 
+.hero-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
 .table-detail-info .detail-row-h:last-child {
   border-bottom: none;
 }
@@ -2542,7 +2569,64 @@ input, select, textarea {
    ============================================================ */
 @media (max-width: 1024px) {
   .dashboard-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-grid__main {
+    min-width: 0;
+  }
+
+  .hero-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    margin-bottom: var(--space-3xl);
+  }
+
+  .hero-nav-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+
+  .client-topbar-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mobile-header {
+    display: flex;
+  }
+
+  .admin-topbar {
+    z-index: 90;
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+    width: var(--sidebar-width);
+    position: fixed;
+    left: 0;
+    top: 0;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .admin-main-wrapper,
+  .admin-main-wrapper.collapsed {
+    margin-left: 0;
+  }
+
+  .admin-content {
+    margin-left: 0;
+    padding: 72px var(--space-md) 24px;
+  }
+
+  .admin-page-header h1 {
+    font-size: 26px;
   }
 }
 
@@ -2561,38 +2645,6 @@ input, select, textarea {
 
   .form-row {
     grid-template-columns: 1fr;
-  }
-
-  /* Admin mobile */
-  .mobile-header {
-    display: flex;
-  }
-
-  .sidebar {
-    transform: translateX(-100%);
-    width: var(--sidebar-width);
-    position: fixed;
-    left: 0;
-    top: 0;
-  }
-
-  .sidebar.mobile-open {
-    transform: translateX(0);
-  }
-
-  .admin-main-wrapper {
-    margin-left: 0;
-  }
-
-  .admin-content {
-    margin-left: 0;
-    padding-top: 72px;
-    padding-left: var(--space-md);
-    padding-right: var(--space-md);
-  }
-
-  .admin-main-wrapper.collapsed {
-    margin-left: 0;
   }
 
   .admin-page-header h1 {
@@ -2633,6 +2685,57 @@ input, select, textarea {
 @media (max-width: 480px) {
   .hero {
     padding: var(--space-xl) var(--space-md);
+  }
+
+  .admin-topbar-container {
+    height: auto;
+    min-height: 64px;
+    padding: 8px var(--space-md);
+  }
+
+  .topbar-spacer {
+    display: none;
+  }
+
+  .topbar-right-group {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .topbar-user-section {
+    min-width: 0;
+    flex: 1;
+    gap: 8px;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .topbar-user-avatar,
+  .topbar-theme-btn,
+  .topbar-logout-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .topbar-user-name {
+    max-width: 80px;
+  }
+
+  .topbar-user-role {
+    display: none;
+  }
+
+  .topbar-theme-switcher {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .topbar-theme-select {
+    width: 70px;
+    min-width: 0;
+    padding: 8px 5px;
   }
 
   .hero-content h1 {

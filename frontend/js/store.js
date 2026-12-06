@@ -32,50 +32,11 @@ const STORAGE_KEYS = {
   menuItems: 'Dunia Hotel_menu_items',
 };
 
-// All supported currencies with labels and locale mapping
+// Supported currencies with labels and locale mapping
 export const CURRENCY_OPTIONS = [
   { code: 'XOF', label: 'XOF - Franco CFA', locale: 'fr-FR' },
   { code: 'EUR', label: 'EUR - Euro', locale: 'de-DE' },
   { code: 'USD', label: 'USD - Dólar US', locale: 'en-US' },
-  { code: 'GBP', label: 'GBP - Libra', locale: 'en-GB' },
-  { code: 'BRL', label: 'BRL - Real', locale: 'pt-BR' },
-  { code: 'CHF', label: 'CHF - Franco Suíço', locale: 'de-CH' },
-  { code: 'JPY', label: 'JPY - Iene', locale: 'ja-JP' },
-  { code: 'CNY', label: 'CNY - Yuan', locale: 'zh-CN' },
-  { code: 'INR', label: 'INR - Rupia', locale: 'hi-IN' },
-  { code: 'RUB', label: 'RUB - Rublo', locale: 'ru-RU' },
-  { code: 'KRW', label: 'KRW - Won', locale: 'ko-KR' },
-  { code: 'AED', label: 'AED - Dirham', locale: 'ar-AE' },
-  { code: 'SAR', label: 'SAR - Rial', locale: 'ar-SA' },
-  { code: 'ZAR', label: 'ZAR - Rand', locale: 'en-ZA' },
-  { code: 'NGN', label: 'NGN - Naira', locale: 'en-NG' },
-  { code: 'GHS', label: 'GHS - Cedi', locale: 'en-GH' },
-  { code: 'KES', label: 'KES - Xelim KE', locale: 'en-KE' },
-  { code: 'MAD', label: 'MAD - Dirham MA', locale: 'ar-MA' },
-  { code: 'EGP', label: 'EGP - Libra EG', locale: 'ar-EG' },
-  { code: 'AOA', label: 'AOA - Kwanza', locale: 'pt-AO' },
-  { code: 'MZN', label: 'MZN - Metical', locale: 'pt-MZ' },
-  { code: 'CVE', label: 'CVE - Escudo CV', locale: 'pt-CV' },
-  { code: 'STN', label: 'STN - Dobra', locale: 'pt-ST' },
-  { code: 'GMD', label: 'GMD - Dalasi', locale: 'en-GM' },
-  { code: 'GNF', label: 'GNF - Franco GN', locale: 'fr-GN' },
-  { code: 'MRU', label: 'MRU - Ouguiya', locale: 'ar-MR' },
-  { code: 'CAD', label: 'CAD - Dólar CA', locale: 'en-CA' },
-  { code: 'AUD', label: 'AUD - Dólar AU', locale: 'en-AU' },
-  { code: 'MXN', label: 'MXN - Peso MX', locale: 'es-MX' },
-  { code: 'TRY', label: 'TRY - Lira TR', locale: 'tr-TR' },
-  { code: 'ARS', label: 'ARS - Peso AR', locale: 'es-AR' },
-  { code: 'COP', label: 'COP - Peso CO', locale: 'es-CO' },
-  { code: 'SEK', label: 'SEK - Coroa SE', locale: 'sv-SE' },
-  { code: 'NOK', label: 'NOK - Coroa NO', locale: 'nb-NO' },
-  { code: 'DKK', label: 'DKK - Coroa DK', locale: 'da-DK' },
-  { code: 'PLN', label: 'PLN - Zloty', locale: 'pl-PL' },
-  { code: 'THB', label: 'THB - Baht', locale: 'th-TH' },
-  { code: 'IDR', label: 'IDR - Rupia ID', locale: 'id-ID' },
-  { code: 'MYR', label: 'MYR - Ringgit', locale: 'ms-MY' },
-  { code: 'SGD', label: 'SGD - Dólar SG', locale: 'en-SG' },
-  { code: 'PHP', label: 'PHP - Peso PH', locale: 'en-PH' },
-  { code: 'ILS', label: 'ILS - Shekel', locale: 'he-IL' },
 ];
 
 // All supported language options
@@ -1124,7 +1085,8 @@ class Store {
   }
 
   getCurrency() {
-    return this.getSetting('currency', 'XOF');
+    const currency = this.getSetting('currency', 'XOF');
+    return CURRENCY_OPTIONS.some(option => option.code === currency) ? currency : 'XOF';
   }
 
   setCurrency(curr) {
@@ -1138,54 +1100,8 @@ class Store {
   getExchangeRates() {
     return {
       XOF: 1,
-      BRL: 0.00878,    // 1 XOF ≈ 0.00878 BRL
       USD: 0.00162,    // 1 XOF ≈ 0.00162 USD
       EUR: 0.001524,   // 1 XOF ≈ 0.001524 EUR (fixed peg)
-      GBP: 0.001286,   // 1 XOF ≈ 0.001286 GBP
-      CHF: 0.001437,   // 1 XOF ≈ 0.001437 CHF
-      JPY: 0.2326,     // 1 XOF ≈ 0.2326 JPY
-      CNY: 0.01175,    // 1 XOF ≈ 0.01175 CNY
-      INR: 0.1363,     // 1 XOF ≈ 0.1363 INR
-      RUB: 0.1454,     // 1 XOF ≈ 0.1454 RUB
-      KRW: 2.214,      // 1 XOF ≈ 2.214 KRW
-      AED: 0.005953,   // 1 XOF ≈ 0.005953 AED
-      SAR: 0.006075,   // 1 XOF ≈ 0.006075 SAR
-      ZAR: 0.02952,    // 1 XOF ≈ 0.02952 ZAR
-      NGN: 2.486,      // 1 XOF ≈ 2.486 NGN
-      GHS: 0.02398,    // 1 XOF ≈ 0.02398 GHS
-      KES: 0.2092,     // 1 XOF ≈ 0.2092 KES
-      MAD: 0.01592,    // 1 XOF ≈ 0.01592 MAD
-      TND: 0.005027,   // 1 XOF ≈ 0.005027 TND
-      EGP: 0.07977,    // 1 XOF ≈ 0.07977 EGP
-      AOA: 1.467,      // 1 XOF ≈ 1.467 AOA
-      MZN: 0.1034,     // 1 XOF ≈ 0.1034 MZN
-      CVE: 0.1678,     // 1 XOF ≈ 0.1678 CVE
-      STN: 0.03728,    // 1 XOF ≈ 0.03728 STN
-      GMD: 0.1158,     // 1 XOF ≈ 0.1158 GMD
-      GNF: 13.94,      // 1 XOF ≈ 13.94 GNF
-      MRU: 0.06384,    // 1 XOF ≈ 0.06384 MRU
-      SLL: 34.26,      // 1 XOF ≈ 34.26 SLL
-      LRD: 0.3098,     // 1 XOF ≈ 0.3098 LRD
-      CAD: 0.002214,   // 1 XOF ≈ 0.002214 CAD
-      AUD: 0.00247,    // 1 XOF ≈ 0.00247 AUD
-      MXN: 0.02775,    // 1 XOF ≈ 0.02775 MXN
-      TRY: 0.05536,    // 1 XOF ≈ 0.05536 TRY
-      ARS: 1.753,      // 1 XOF ≈ 1.753 ARS
-      COP: 6.667,      // 1 XOF ≈ 6.667 COP
-      CLP: 1.490,      // 1 XOF ≈ 1.490 CLP
-      SEK: 0.01595,    // 1 XOF ≈ 0.01595 SEK
-      NOK: 0.01706,    // 1 XOF ≈ 0.01706 NOK
-      DKK: 0.01136,    // 1 XOF ≈ 0.01136 DKK
-      PLN: 0.006339,   // 1 XOF ≈ 0.006339 PLN
-      THB: 0.05402,    // 1 XOF ≈ 0.05402 THB
-      IDR: 25.67,      // 1 XOF ≈ 25.67 IDR
-      MYR: 0.007068,   // 1 XOF ≈ 0.007068 MYR
-      SGD: 0.002146,   // 1 XOF ≈ 0.002146 SGD
-      PHP: 0.09144,    // 1 XOF ≈ 0.09144 PHP
-      VND: 41.30,      // 1 XOF ≈ 41.30 VND
-      BDT: 0.1937,     // 1 XOF ≈ 0.1937 BDT
-      PKR: 0.4507,     // 1 XOF ≈ 0.4507 PKR
-      ILS: 0.005803,   // 1 XOF ≈ 0.005803 ILS
     };
   }
 

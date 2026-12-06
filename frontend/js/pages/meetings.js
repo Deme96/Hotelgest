@@ -44,7 +44,7 @@ export function renderMeetings(container) {
     </div>
 
     <!-- Room Cards -->
-    <div class="rooms-admin-grid animate-fade-in-up" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 24px; margin-bottom: 32px;">
+    <div class="rooms-admin-grid animate-fade-in-up">
       ${allRooms.map(room => renderMeetingRoomCard(room)).join('')}
     </div>
 

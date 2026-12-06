@@ -98,7 +98,7 @@ function renderAdminPage(page) {
         <span class="mobile-logo">${systemName}</span>
         <div style="width:40px;"></div>
       </div>
-      <div style="display: flex; flex: 1;">
+      <div class="admin-body">
         <aside class="sidebar" id="sidebar"></aside>
         <div class="admin-main-wrapper">
           <div class="admin-topbar" id="topbar"></div>
