@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Hash Router
+// Gestão Hotelar - Hash Router
 // ============================================================
 
 import { store } from './store.js?v=1781532428963';
@@ -29,7 +29,7 @@ function getHash() {
 
 function renderLogin() {
   const currentLogo = store.getSetting('systemLogo', '🏨');
-  const systemName = store.getSetting('systemName', 'Dunia Hotel');
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
   const logoHtml = currentLogo.startsWith('data:image')
     ? `<img src="${currentLogo}" style="max-width:96px; max-height:96px; border-radius:12px; margin:0 auto 16px; display:block; object-fit:contain;">`
     : `<div class="logo-icon">${currentLogo}</div>`;
@@ -86,7 +86,7 @@ function canAccessAdminPage(page) {
 
 function renderAdminPage(page) {
   const currentLogo = store.getSetting('systemLogo', '🏨');
-  const systemName = store.getSetting('systemName', 'Dunia Hotel');
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
 
   app.innerHTML = `
     <div class="admin-layout">

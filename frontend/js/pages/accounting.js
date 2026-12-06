@@ -608,7 +608,7 @@ function printFnBReport(startDate, endDate, zone, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE VENDAS F&B</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE VENDAS F&B</h2>
           <p>Período: ${startDate} até ${endDate}<br>Zona: ${zone} | Status: ${status}</p>
         </div>
         <table>
@@ -698,7 +698,7 @@ function viewFnBReport(startDate, endDate, zone, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE VENDAS F&B</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE VENDAS F&B</h2>
           <p>Período: ${startDate} até ${endDate} | Zona: ${zone} | Status: ${status}</p>
         </div>
         <div class="summary">
@@ -785,7 +785,7 @@ function printRoomReport(startDate, endDate, roomType, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE FATURAÇÃO DE QUARTOS</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE FATURAÇÃO DE QUARTOS</h2>
           <p>Período: ${startDate} até ${endDate}<br>Tipo: ${roomType} | Status: ${status}</p>
         </div>
         <table>
@@ -897,7 +897,7 @@ function viewRoomReport(startDate, endDate, roomType, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE FATURAÇÃO DE QUARTOS</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE FATURAÇÃO DE QUARTOS</h2>
           <p>Período: ${startDate} até ${endDate} | Tipo: ${roomType} | Status: ${status}</p>
         </div>
         <div class="summary">

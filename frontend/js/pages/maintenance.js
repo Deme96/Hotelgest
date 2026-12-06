@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Manutenção do Sistema (Submenus: Privilégios + Ajustes)
+// Gestão Hotelar - Manutenção do Sistema (Submenus: Privilégios + Ajustes)
 // ============================================================
 
 import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS } from '../store.js';
@@ -217,7 +217,7 @@ function renderPrivileges(contentEl, parentContainer) {
 function renderSettings(contentEl, parentContainer) {
   const currentTheme = store.getTheme();
   const currentLogo = store.getSetting('systemLogo', '🏨');
-  const systemName = store.getSetting('systemName', 'Dunia Hotel');
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
 
   contentEl.innerHTML = `
     <!-- System Identity -->
@@ -280,7 +280,7 @@ function renderSettings(contentEl, parentContainer) {
       <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap:16px;">
         <div style="background:var(--color-cream); padding:16px; border-radius:var(--radius-md);">
           <div style="font-size:12px; color:var(--color-text-muted); margin-bottom:4px;">Versão</div>
-          <div style="font-weight:600;">Dunia Hotel v2.0.0</div>
+          <div style="font-weight:600;">Gestão Hotelar v2.0.0</div>
         </div>
         <div style="background:var(--color-cream); padding:16px; border-radius:var(--radius-md);">
           <div style="font-size:12px; color:var(--color-text-muted); margin-bottom:4px;">Armazenamento</div>

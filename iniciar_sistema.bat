@@ -1,11 +1,11 @@
 ﻿@echo off
-title Dunia Hotel - Sistema de Gestão Hoteleira
+title Gestão Hotelar - Sistema de Gestão Hoteleira
 echo ===================================================
-echo   Dunia Hotel - Sistema de Gestão Hoteleira
+echo   Gestão Hotelar - Sistema de Gestão Hoteleira
 echo ===================================================
 echo.
 echo.
-echo Iniciando o sistema Dunia Hotel na porta 8081...
+echo Iniciando o sistema Gestão Hotelar na porta 8081...
 echo Por favor, mantenha esta janela aberta enquanto usa o sistema.
 echo.
 

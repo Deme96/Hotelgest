@@ -1,4 +1,4 @@
-﻿# Dunia Hotel - Arquitetura do Projeto
+# Gestão Hotelar - Arquitetura do Projeto
 
 ## Estrutura de Diretórios
 

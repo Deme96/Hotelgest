@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Dashboard Page
+// Gestão Hotelar - Dashboard Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

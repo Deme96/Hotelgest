@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Pool Billing Page (Faturação da Piscina)
+// Gestão Hotelar - Pool Billing Page (Faturação da Piscina)
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';
@@ -248,7 +248,7 @@ function printPoolTicket(invoiceId) {
                 <img src="${qrUrl}" alt="QR Code" />
               </div>
               <div class="info-section">
-                <div class="company">Dunia Hotel</div>
+                <div class="company">Gestão Hotelar</div>
                 <div class="guest">${invoice.guest_name}</div>
               </div>
             </div>

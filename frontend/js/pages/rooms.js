@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Rooms Management Page
+// Gestão Hotelar - Rooms Management Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

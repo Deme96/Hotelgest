@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Human Resources Page (Employees & Attendance)
+// Gestão Hotelar - Human Resources Page (Employees & Attendance)
 // ============================================================
 
 import { store } from '../store.js';

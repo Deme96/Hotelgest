@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Client Page (Public Landing)
+// Gestão Hotelar - Client Page (Public Landing)
 // ============================================================
 
 import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatCurrency } from '../store.js';
@@ -24,7 +24,7 @@ export function renderClientPage(container) {
   const roomTypes = store.getActiveRoomTypes();
   const types = [...new Set(roomTypes.map(r => r.accommodation_type))];
   const currentLogo = store.getSetting('systemLogo', '🏨');
-  const systemName = store.getSetting('systemName', 'Dunia Hotel');
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
   const lang = store.getLanguage();
   const currency = store.getCurrency();
   const isDark = store.getTheme() === 'dark';
@@ -161,7 +161,7 @@ export function renderClientPage(container) {
         </span>
         <span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-          contato@Duniahotel.com
+          gestaohotelgeral@hotel.com
         </span>
         <span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>

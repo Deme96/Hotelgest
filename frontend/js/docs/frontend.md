@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O frontend do Dunia Hotel é uma SPA construída em JavaScript puro, usando módulos ES6. A navegação é baseada em hash (`window.location.hash`) e renderiza o conteúdo principal dinamicamente em `#app`.
+O frontend da Gestão Hotelar é uma SPA construída em JavaScript puro, usando módulos ES6. A navegação é baseada em hash (`window.location.hash`) e renderiza o conteúdo principal dinamicamente em `#app`.
 
 ## Principais componentes
 

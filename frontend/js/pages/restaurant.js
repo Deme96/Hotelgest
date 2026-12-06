@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Restaurant & Bar Page (Table Map, Reservations & Orders POS)
+// Gestão Hotelar - Restaurant & Bar Page (Table Map, Reservations & Orders POS)
 // ============================================================
 
 import { store, formatCurrency } from '../store.js';
@@ -1369,7 +1369,7 @@ function printOrderReceipt(orderId) {
       </head>
       <body>
         <div class="text-center">
-          <h2>Dunia Hotel</h2>
+          <h2>Gestão Hotelar</h2>
           <p>Restaurante & Bar</p>
         </div>
         <div class="divider"></div>
@@ -1502,7 +1502,7 @@ function printGeneralReport(startDate, endDate, zone, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE VENDAS</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE VENDAS</h2>
           <p>Período: ${startDate} até ${endDate}<br>Zona: ${zone} | Status: ${status}</p>
         </div>
         <table>

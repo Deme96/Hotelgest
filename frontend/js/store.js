@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Store (Gerenciamento de Estado com localStorage)
+// Gestão Hotelar - Store (Gerenciamento de Estado com localStorage)
 // ============================================================
 
 const STORAGE_KEYS = {
@@ -637,15 +637,15 @@ function getSeedDepartments() {
 
 function getSeedEmployees() {
   return [
-    { id: generateId(), name: 'Mariana Silva', email: 'mariana.silva@Dunia Hotel.com', phone: '+55 11 91111-1111', role: 'Recepcionista', department_id: 'dept_reception', admission_date: '2025-01-15', status: 'active' },
-    { id: generateId(), name: 'João Santos', email: 'joao.santos@Dunia Hotel.com', phone: '+55 11 92222-2222', role: 'Recepcionista Noturno', department_id: 'dept_reception', admission_date: '2025-03-01', status: 'active' },
-    { id: generateId(), name: 'Ana Costa', email: 'ana.costa@Dunia Hotel.com', phone: '+55 11 93333-3333', role: 'Camareira', department_id: 'dept_housekeeping', admission_date: '2024-11-10', status: 'active' },
-    { id: generateId(), name: 'Lúcia Ferreira', email: 'lucia.ferreira@Dunia Hotel.com', phone: '+55 11 94444-4444', role: 'Chefe de Governança', department_id: 'dept_housekeeping', admission_date: '2023-08-05', status: 'active' },
-    { id: generateId(), name: 'Carlos Mendes', email: 'carlos.mendes@Dunia Hotel.com', phone: '+55 11 95555-5555', role: 'Garçom', department_id: 'dept_fb', admission_date: '2025-05-20', status: 'active' },
-    { id: generateId(), name: 'Roberto Almeida', email: 'roberto.almeida@Dunia Hotel.com', phone: '+55 11 96666-6666', role: 'Chef de Cozinha', department_id: 'dept_fb', admission_date: '2024-02-12', status: 'active' },
-    { id: generateId(), name: 'Fernando Gomes', email: 'fernando.gomes@Dunia Hotel.com', phone: '+55 11 97777-7777', role: 'Técnico de Manutenção', department_id: 'dept_maintenance', admission_date: '2024-06-18', status: 'active' },
-    { id: generateId(), name: 'Patrícia Lima', email: 'patricia.lima@Dunia Hotel.com', phone: '+55 11 98888-8888', role: 'Assistente Financeiro', department_id: 'dept_admin', admission_date: '2023-10-01', status: 'active' },
-    { id: generateId(), name: 'Bruno Alves', email: 'bruno.alves@Dunia Hotel.com', phone: '+55 11 99999-9999', role: 'Instrutor de Natação', department_id: 'dept_leisure', admission_date: '2025-10-05', status: 'inactive' },
+    { id: generateId(), name: 'Mariana Silva', email: 'mariana.silva@gestaohotelar.example', phone: '+55 11 91111-1111', role: 'Recepcionista', department_id: 'dept_reception', admission_date: '2025-01-15', status: 'active' },
+    { id: generateId(), name: 'João Santos', email: 'joao.santos@gestaohotelar.example', phone: '+55 11 92222-2222', role: 'Recepcionista Noturno', department_id: 'dept_reception', admission_date: '2025-03-01', status: 'active' },
+    { id: generateId(), name: 'Ana Costa', email: 'ana.costa@gestaohotelar.example', phone: '+55 11 93333-3333', role: 'Camareira', department_id: 'dept_housekeeping', admission_date: '2024-11-10', status: 'active' },
+    { id: generateId(), name: 'Lúcia Ferreira', email: 'lucia.ferreira@gestaohotelar.example', phone: '+55 11 94444-4444', role: 'Chefe de Governança', department_id: 'dept_housekeeping', admission_date: '2023-08-05', status: 'active' },
+    { id: generateId(), name: 'Carlos Mendes', email: 'carlos.mendes@gestaohotelar.example', phone: '+55 11 95555-5555', role: 'Garçom', department_id: 'dept_fb', admission_date: '2025-05-20', status: 'active' },
+    { id: generateId(), name: 'Roberto Almeida', email: 'roberto.almeida@gestaohotelar.example', phone: '+55 11 96666-6666', role: 'Chef de Cozinha', department_id: 'dept_fb', admission_date: '2024-02-12', status: 'active' },
+    { id: generateId(), name: 'Fernando Gomes', email: 'fernando.gomes@gestaohotelar.example', phone: '+55 11 97777-7777', role: 'Técnico de Manutenção', department_id: 'dept_maintenance', admission_date: '2024-06-18', status: 'active' },
+    { id: generateId(), name: 'Patrícia Lima', email: 'patricia.lima@gestaohotelar.example', phone: '+55 11 98888-8888', role: 'Assistente Financeiro', department_id: 'dept_admin', admission_date: '2023-10-01', status: 'active' },
+    { id: generateId(), name: 'Bruno Alves', email: 'bruno.alves@gestaohotelar.example', phone: '+55 11 99999-9999', role: 'Instrutor de Natação', department_id: 'dept_leisure', admission_date: '2025-10-05', status: 'inactive' },
   ];
 }
 
@@ -703,7 +703,7 @@ function getSeedNotifications() {
   return [
     {
       id: generateId(),
-      title: 'Bem-vindo ao Dunia Hotel',
+      title: 'Bem-vindo ao Sistema de Gestão Hoteleira',
       message: 'O sistema de gestão hoteleira foi inicializado com sucesso.',
       date: new Date().toISOString().split('T')[0],
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -1266,6 +1266,9 @@ class Store {
 
   getSetting(key, defaultValue = null) {
     const settings = this.getSettings();
+    if (key === 'systemName' && settings[key] === 'Dunia Hotel') {
+      return 'Gestão Hotelar';
+    }
     return settings[key] !== undefined ? settings[key] : defaultValue;
   }
 
@@ -1716,7 +1719,16 @@ class Store {
 
   // ---- HR: Employees ----
   getEmployees() {
-    return this._getCollection(STORAGE_KEYS.employees);
+    const employees = this._getCollection(STORAGE_KEYS.employees);
+    let changed = false;
+    employees.forEach(employee => {
+      if (typeof employee.email === 'string' && /@Dunia Hotel\.com$/i.test(employee.email)) {
+        employee.email = employee.email.replace(/@Dunia Hotel\.com$/i, '@gestaohotelar.example');
+        changed = true;
+      }
+    });
+    if (changed) this._saveCollection(STORAGE_KEYS.employees, employees);
+    return employees;
   }
 
   getEmployeeById(id) {
@@ -1887,7 +1899,16 @@ class Store {
 
   // ---- Notifications ----
   getNotifications() {
-    return this._getCollection(STORAGE_KEYS.notifications);
+    const notifications = this._getCollection(STORAGE_KEYS.notifications);
+    let changed = false;
+    notifications.forEach(notification => {
+      if (notification.title === 'Bem-vindo ao Dunia Hotel') {
+        notification.title = 'Bem-vindo ao Sistema de Gestão Hoteleira';
+        changed = true;
+      }
+    });
+    if (changed) this._saveCollection(STORAGE_KEYS.notifications, notifications);
+    return notifications;
   }
 
   addNotification(data) {

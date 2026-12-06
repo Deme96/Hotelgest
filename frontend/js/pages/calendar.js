@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Calendar Page
+// Gestão Hotelar - Calendar Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

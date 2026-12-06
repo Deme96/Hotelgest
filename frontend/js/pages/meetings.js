@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Meeting Rooms Page
+// Gestão Hotelar - Meeting Rooms Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

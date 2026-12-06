@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Stock Management Page (Restaurant & Bar Inventory)
+// Gestão Hotelar - Stock Management Page (Restaurant & Bar Inventory)
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

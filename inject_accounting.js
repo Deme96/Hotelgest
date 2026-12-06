@@ -92,7 +92,7 @@ function printFnBReport(startDate, endDate, zone, status) {
       </head>
       <body>
         <div class="header">
-          <h2>Dunia Hotel - RELATÓRIO DE VENDAS F&B</h2>
+          <h2>Gestão Hotelar - RELATÓRIO DE VENDAS F&B</h2>
           <p>Período: \${startDate} até \${endDate}<br>Zona: \${zone} | Status: \${status}</p>
         </div>
         <table>

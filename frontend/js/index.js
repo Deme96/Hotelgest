@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Frontend Entry Point
+// Gestão Hotelar - Frontend Entry Point
 // ============================================================
 
 import './router.js';

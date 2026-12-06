@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Expenses Management Page
+// Gestão Hotelar - Expenses Management Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';

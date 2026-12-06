@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// Dunia Hotel - Reservations Management Page
+// Gestão Hotelar - Reservations Management Page
 // ============================================================
 
 import { store , formatCurrency } from '../store.js';
@@ -668,7 +668,7 @@ function generateInvoice(reservationId, guestName, amount, paymentMethod, paymen
 
 function printInvoice(invoice, reservation) {
   const printWindow = window.open('', '_blank');
-  const companyName = store.getSetting('systemName', 'Dunia Hotel');
+  const companyName = store.getSetting('systemName', 'Gestão Hotelar');
   const systemLogo = store.getSetting('systemLogo', '🏨');
 
   printWindow.document.write(`

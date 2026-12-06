@@ -1,5 +1,5 @@
 // ============================================================
-// Dunia Hotel - Sidebar Component
+// Gestão Hotelar - Sidebar Component
 // ============================================================
 
 import { store } from '../store.js';
@@ -125,7 +125,7 @@ export function renderSidebar(container, activePage) {
   }
 
   const currentLogo = store.getSetting('systemLogo', '🏨');
-  const systemName = store.getSetting('systemName', 'Dunia Hotel');
+  const systemName = store.getSetting('systemName', 'Gestão Hotelar');
   
   const logoHtml = currentLogo.startsWith('data:image') 
     ? '<img src="' + currentLogo + '" style="max-width:40px; max-height:40px; border-radius:6px; object-fit:contain;">' 

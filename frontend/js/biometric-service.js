@@ -133,7 +133,7 @@ class BiometricService {
       const publicKeyOptions = {
         challenge,
         rp: {
-          name: 'Dunia Hotel'
+          name: 'Gestão Hotelar'
         },
         user: {
           id: userId,

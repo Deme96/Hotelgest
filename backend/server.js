@@ -50,7 +50,7 @@ try {
 }
 
 app.listen(port, () => {
-  console.log(`Dunia Hotel server escutando na porta ${port}`);
+  console.log(`Gestão Hotelar server escutando na porta ${port}`);
 
   if (process.env.NODE_ENV !== 'production') {
     const { exec } = require('child_process');

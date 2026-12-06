@@ -1,4 +1,4 @@
--- Dunia Hotel - PostgreSQL schema and seed data
+-- Gestão Hotelar - PostgreSQL schema and seed data
 -- Run with: psql -U <dbuser> -d <dbname> -f db/init_postgres.sql
 
 BEGIN;

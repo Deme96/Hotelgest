@@ -1,6 +1,6 @@
-﻿# Dunia Hotel
+# Gestão Hotelar
 
-Dunia Hotel é um sistema completo de gestão hoteleira construído como uma SPA (Single Page Application) em JavaScript vanilla com backend Express.js. O sistema oferece funcionalidades para gerenciar reservas, despesas, recursos humanos, e muito mais, com suporte para 16 idiomas.
+Gestão Hotelar é um sistema completo de gestão hoteleira construído como uma SPA (Single Page Application) em JavaScript vanilla com backend Express.js. O sistema oferece funcionalidades para gerir reservas, despesas, recursos humanos e muito mais, com suporte para 16 idiomas.
 
 ## 🏗️ Arquitetura Separada
 
