@@ -18,7 +18,6 @@ import { renderAccounting } from './pages/accounting.js?v=1781532428963';
 import { renderMaintenance } from './pages/maintenance.js?v=1781532428963';
 import { renderMeetings } from './pages/meetings.js?v=1781532428963';
 import { renderConferences } from './pages/conferences.js?v=1781532428963';
-import { renderVideos } from './pages/videos.js?v=1796668638';
 import { t } from './i18n.js?v=1781532428963';
 import './notifications.js?v=1781532428963';
 
@@ -150,9 +149,6 @@ function renderAdminPage(page) {
       break;
     case 'conferences':
       renderConferences(content);
-      break;
-    case 'videos':
-      renderVideos(content);
       break;
     case 'stock':
       renderStock(content);

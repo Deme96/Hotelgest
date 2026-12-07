@@ -5,6 +5,7 @@
 import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
 import { biometricService } from '../biometric-service.js';
+import { renderVideos } from './videos.js';
 
 
 const RESOURCE_GROUPS = [
@@ -23,7 +24,6 @@ const RESOURCE_GROUPS = [
     items: [
       { id: 'meetings', name: 'Salas de Reunião' },
       { id: 'conferences', name: 'Salas de Conferência' },
-      { id: 'videos', name: 'Vídeos' },
       { id: 'restaurant', name: 'Restaurante & Bar' },
       { id: 'stock', name: 'Estoque' },
       { id: 'pool', name: 'Piscina & Lazer' }
@@ -913,6 +913,11 @@ function renderContentCMS(contentEl, parentContainer) {
       store.deleteFaq(delFaq.dataset.id);
       renderMaintenance(parentContainer);
     }
+  });
+
+  renderVideos(contentEl, {
+    embedded: true,
+    onChange: () => renderMaintenance(parentContainer),
   });
 }
 

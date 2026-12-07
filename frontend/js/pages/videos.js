@@ -17,18 +17,17 @@ function makeVideoId() {
     : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 }
 
-export function renderVideos(container) {
+export function renderVideos(container, { embedded = false, onChange = null } = {}) {
   const videos = store.getVideos().slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
-  container.innerHTML = `
-    <div class="admin-page-header animate-fade-in">
-      <div>
-        <h1>Vídeos</h1>
-        <p>Adicione vídeos por URL ou carregue ficheiros do seu dispositivo para apresentar no site.</p>
+  const managerMarkup = `
+    <div id="videoManager" class="table-container" style="margin-top:24px;">
+      <div style="padding:16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border-light);">
+        <div>
+          <h3 style="margin:0;">Gestão de Vídeos</h3>
+          <p class="video-storage-note" style="margin:4px 0 0;">Ficheiros carregados ficam neste navegador; para partilhar entre dispositivos, use um URL público.</p>
+        </div>
+        <button class="btn btn-primary" id="addVideoBtn">Adicionar vídeo</button>
       </div>
-      <button class="btn btn-primary" id="addVideoBtn">Adicionar vídeo</button>
-    </div>
-    <p class="video-storage-note">Ficheiros carregados do computador ficam guardados neste navegador. Para partilhar vídeos entre dispositivos, use um URL público.</p>
-    <div class="table-container">
       <table class="data-table">
         <thead><tr><th>Título</th><th>Origem</th><th>Estado</th><th>Ações</th></tr></thead>
         <tbody>
@@ -50,14 +49,25 @@ export function renderVideos(container) {
       <div class="modal-content" id="videoModalContent"></div>
     </div>
   `;
+  if (embedded) {
+    container.insertAdjacentHTML('beforeend', managerMarkup);
+  } else {
+    container.innerHTML = `
+      <div class="admin-page-header animate-fade-in">
+        <div><h1>Vídeos</h1><p>Adicione vídeos por URL ou carregue ficheiros do seu dispositivo para apresentar no site.</p></div>
+      </div>
+      ${managerMarkup}
+    `;
+  }
 
-  container.querySelector('#addVideoBtn').addEventListener('click', () => openVideoModal(container));
-  container.querySelector('tbody').addEventListener('click', async event => {
+  const manager = container.querySelector('#videoManager');
+  manager.querySelector('#addVideoBtn').addEventListener('click', () => openVideoModal(container, null, onChange));
+  manager.querySelector('tbody').addEventListener('click', async event => {
     const editButton = event.target.closest('.edit-video-btn');
     const deleteButton = event.target.closest('.delete-video-btn');
     if (editButton) {
       const video = store.getVideos().find(item => item.id === editButton.dataset.id);
-      if (video) openVideoModal(container, video);
+      if (video) openVideoModal(container, video, onChange);
     }
     if (deleteButton) {
       const video = store.getVideos().find(item => item.id === deleteButton.dataset.id);
@@ -70,12 +80,13 @@ export function renderVideos(container) {
           alert(`O vídeo foi removido da lista, mas não foi possível apagar o ficheiro local: ${error.message}`);
         }
       }
-      renderVideos(container);
+      if (onChange) onChange();
+      else renderVideos(container);
     }
   });
 }
 
-function openVideoModal(container, video = null) {
+function openVideoModal(container, video = null, onChange = null) {
   const modal = container.querySelector('#videoModal');
   const modalContent = container.querySelector('#videoModalContent');
   const originalType = video?.source_type || 'url';
@@ -200,8 +211,12 @@ function openVideoModal(container, video = null) {
         store.addVideo({ ...data, created_at: new Date().toISOString() });
       }
       newlyUploadedFileId = null;
-      closeModal();
-      renderVideos(container);
+      if (onChange) {
+        onChange();
+      } else {
+        closeModal();
+        renderVideos(container);
+      }
     } catch (error) {
       if (newlyUploadedFileId) {
         try {

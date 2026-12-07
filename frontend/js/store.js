@@ -678,7 +678,7 @@ function getSeedAttendanceRecords(employees) {
 
 function getSeedUsers() {
   return [
-    { id: 'usr_admin', username: 'admin', name: 'Administrador Principal', password: 'admin', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'] },
+    { id: 'usr_admin', username: 'admin', name: 'Administrador Principal', password: 'admin', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'] },
     { id: 'usr_contabilista', username: 'contabilista', name: 'Contabilista Principal', password: 'contabilista', permissions: ['dashboard', 'expenses', 'accounting'] },
     { id: 'usr_recepcionista', username: 'recepcionista', name: 'Recepcionista Turno', password: 'recepcionista', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences'] }
   ];
@@ -951,7 +951,7 @@ class Store {
 
   _migrateUsersPermissions() {
     const ROLE_TO_PERMISSIONS = {
-      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'],
+      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'],
       contabilista: ['dashboard', 'expenses', 'accounting'],
       recepcionista: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences']
     };
@@ -1828,14 +1828,14 @@ class Store {
   getUserPermissions(user) {
     if (!user) return [];
     if (user.username === 'admin') {
-      return ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'];
+      return ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'];
     }
     if (Array.isArray(user.permissions)) {
       return Array.from(new Set([...user.permissions]));
     }
     // Backward compatibility: derive from old role field if permissions array doesn't exist
     const ROLE_TO_PERMISSIONS = {
-      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'],
+      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'],
       contabilista: ['dashboard', 'expenses', 'accounting'],
       recepcionista: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences']
     };
