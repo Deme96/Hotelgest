@@ -23,6 +23,7 @@ const RESOURCE_GROUPS = [
     items: [
       { id: 'meetings', name: 'Salas de Reunião' },
       { id: 'conferences', name: 'Salas de Conferência' },
+      { id: 'videos', name: 'Vídeos' },
       { id: 'restaurant', name: 'Restaurante & Bar' },
       { id: 'stock', name: 'Estoque' },
       { id: 'pool', name: 'Piscina & Lazer' }

@@ -24,6 +24,7 @@ const STORAGE_KEYS = {
   // Content
   news: 'Dunia Hotel_news',
   faqs: 'Dunia Hotel_faqs',
+  videos: 'Dunia Hotel_videos',
   systemLogs: 'Dunia Hotel_system_logs',
   // POS
   tables: 'Dunia Hotel_tables',
@@ -677,7 +678,7 @@ function getSeedAttendanceRecords(employees) {
 
 function getSeedUsers() {
   return [
-    { id: 'usr_admin', username: 'admin', name: 'Administrador Principal', password: 'admin', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'] },
+    { id: 'usr_admin', username: 'admin', name: 'Administrador Principal', password: 'admin', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'] },
     { id: 'usr_contabilista', username: 'contabilista', name: 'Contabilista Principal', password: 'contabilista', permissions: ['dashboard', 'expenses', 'accounting'] },
     { id: 'usr_recepcionista', username: 'recepcionista', name: 'Recepcionista Turno', password: 'recepcionista', permissions: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences'] }
   ];
@@ -897,6 +898,7 @@ class Store {
       localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(getSeedNotifications()));
       localStorage.setItem(STORAGE_KEYS.news, JSON.stringify(getSeedNews()));
       localStorage.setItem(STORAGE_KEYS.faqs, JSON.stringify(getSeedFaqs()));
+      localStorage.setItem(STORAGE_KEYS.videos, JSON.stringify([]));
       localStorage.setItem(STORAGE_KEYS.initialized, 'true');
     }
     // Ensure new keys exist for users who already had the old data
@@ -932,6 +934,9 @@ class Store {
     if (!localStorage.getItem(STORAGE_KEYS.faqs)) {
       localStorage.setItem(STORAGE_KEYS.faqs, JSON.stringify(getSeedFaqs()));
     }
+    if (!localStorage.getItem(STORAGE_KEYS.videos)) {
+      localStorage.setItem(STORAGE_KEYS.videos, JSON.stringify([]));
+    }
     if (!localStorage.getItem(STORAGE_KEYS.orders)) {
       localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify([]));
     }
@@ -946,7 +951,7 @@ class Store {
 
   _migrateUsersPermissions() {
     const ROLE_TO_PERMISSIONS = {
-      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'],
+      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'],
       contabilista: ['dashboard', 'expenses', 'accounting'],
       recepcionista: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences']
     };
@@ -1171,6 +1176,38 @@ class Store {
     const newsList = this.getNews().filter(n => n.id !== id);
     this._saveCollection(STORAGE_KEYS.news, newsList);
     if (item) this.addSystemLog('Notícia Deletada', `Notícia "${item.title}" removida`);
+  }
+
+  getVideos() {
+    return this._getCollection(STORAGE_KEYS.videos);
+  }
+
+  addVideo(data) {
+    const videos = this.getVideos();
+    const video = { id: generateId(), ...data };
+    videos.push(video);
+    this._saveCollection(STORAGE_KEYS.videos, videos);
+    this.addSystemLog('Vídeo Adicionado', `Vídeo "${video.title}" adicionado`);
+    return video;
+  }
+
+  updateVideo(id, data) {
+    const videos = this.getVideos();
+    const index = videos.findIndex(video => video.id === id);
+    if (index === -1) return null;
+
+    const previous = videos[index];
+    videos[index] = { ...previous, ...data };
+    this._saveCollection(STORAGE_KEYS.videos, videos);
+    this.addSystemLog('Vídeo Atualizado', `Vídeo "${videos[index].title}" atualizado`);
+    return videos[index];
+  }
+
+  deleteVideo(id) {
+    const video = this.getVideos().find(item => item.id === id);
+    this._saveCollection(STORAGE_KEYS.videos, this.getVideos().filter(item => item.id !== id));
+    if (video) this.addSystemLog('Vídeo Removido', `Vídeo "${video.title}" removido`);
+    return video || null;
   }
 
   getFaqs() {
@@ -1791,14 +1828,14 @@ class Store {
   getUserPermissions(user) {
     if (!user) return [];
     if (user.username === 'admin') {
-      return ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'];
+      return ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'];
     }
     if (Array.isArray(user.permissions)) {
       return Array.from(new Set([...user.permissions]));
     }
     // Backward compatibility: derive from old role field if permissions array doesn't exist
     const ROLE_TO_PERMISSIONS = {
-      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'maintenance'],
+      admin: ['dashboard', 'calendar', 'rooms', 'reservations', 'expenses', 'meetings', 'conferences', 'restaurant', 'stock', 'pool', 'accounting', 'hr', 'videos', 'maintenance'],
       contabilista: ['dashboard', 'expenses', 'accounting'],
       recepcionista: ['dashboard', 'calendar', 'rooms', 'reservations', 'restaurant', 'stock', 'pool', 'meetings', 'conferences']
     };

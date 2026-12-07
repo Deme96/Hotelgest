@@ -3,6 +3,7 @@
 // ============================================================
 
 import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatCurrency, formatAppDate } from '../store.js';
+import { getVideoObjectUrl, resolveVideoUrl } from '../video-storage.js';
 
 const ACCOMMODATION_LABELS = {
   hotel: 'Hotel',
@@ -40,6 +41,7 @@ export function renderClientPage(container) {
     </svg>`;
 
   const newsList = store.getNews().filter(n => n.status === 'published').sort((a, b) => new Date(b.date) - new Date(a.date));
+  const videosList = store.getVideos().filter(video => video.status === 'published');
   const faqsList = store.getFaqs().filter(f => f.status === 'published');
 
   container.innerHTML = `
@@ -52,6 +54,7 @@ export function renderClientPage(container) {
         </div>
         <div class="hero-nav-actions">
           <a href="javascript:void(0)" onclick="document.getElementById('news').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.news')}</a>
+          <a href="javascript:void(0)" onclick="document.getElementById('videos').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.videos')}</a>
           <a href="javascript:void(0)" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.faq')}</a>
           <a href="javascript:void(0)" onclick="document.getElementById('contato').scrollIntoView({behavior:'smooth'})" class="hero-nav-link">${t('client.contact')}</a>
           <button class="btn-admin" onclick="window.location.hash='#/login'">
@@ -138,6 +141,17 @@ export function renderClientPage(container) {
       </div>
     </section>
 
+    <!-- Videos Section -->
+    <section id="videos" class="videos-section">
+      <div class="videos-section-inner">
+        <h2>${t('client.videos')}</h2>
+        <p class="videos-section-description">${t('client.videosSub')}</p>
+        <div class="videos-grid">
+          ${videosList.length ? videosList.map(renderPublicVideo).join('') : `<p class="videos-empty">${t('client.noVideos')}</p>`}
+        </div>
+      </div>
+    </section>
+
     <!-- FAQ Section -->
     <section id="faq" class="faq-section animate-fade-in-up" style="padding: 60px 24px; background: var(--color-cream);">
       <div style="max-width: 800px; margin: 0 auto;">
@@ -184,6 +198,8 @@ export function renderClientPage(container) {
       <div class="modal-content" id="modalContent"></div>
     </div>
   `;
+
+  hydrateLocalVideos(container);
 
   // Notifications UI
   const notifBtn = document.getElementById('clientNotifBtn');
@@ -286,6 +302,50 @@ export function renderClientPage(container) {
       closeModal();
     }
   });
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function renderPublicVideo(video) {
+  let player;
+  if (video.source_type === 'upload') {
+    player = `<video class="video-player" controls preload="metadata" data-video-file="${escapeHtml(video.file_id)}"></video>
+      <p class="video-load-error" data-video-error="${escapeHtml(video.file_id)}" hidden></p>`;
+  } else {
+    try {
+      const source = resolveVideoUrl(video.url);
+      player = source.type === 'embed'
+        ? `<iframe class="video-player" src="${escapeHtml(source.url)}" title="${escapeHtml(video.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
+        : `<video class="video-player" controls preload="metadata" src="${escapeHtml(source.url)}"></video>`;
+    } catch (error) {
+      player = `<p class="video-load-error">${escapeHtml(error.message)}</p>`;
+    }
+  }
+  return `<article class="video-card">${player}<div class="video-card-copy"><h3>${escapeHtml(video.title)}</h3>${video.description ? `<p>${escapeHtml(video.description)}</p>` : ''}</div></article>`;
+}
+
+async function hydrateLocalVideos(container) {
+  const players = container.querySelectorAll('video[data-video-file]');
+  for (const player of players) {
+    try {
+      const source = await getVideoObjectUrl(player.dataset.videoFile);
+      if (player.isConnected) player.src = source;
+    } catch (error) {
+      const message = player.nextElementSibling;
+      if (message) {
+        message.hidden = false;
+        message.textContent = error.message || 'Não foi possível carregar o vídeo neste dispositivo.';
+      }
+    }
+  }
 }
 
 function openNewsModal(newsId) {
