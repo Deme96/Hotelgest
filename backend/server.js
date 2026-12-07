@@ -6,6 +6,11 @@ const fs = require('fs');
 const app = express();
 const port = process.env.PORT || 8081;
 const humanPackagePath = path.join(__dirname, '../node_modules/@vladmandic/human');
+const {
+  isReservationEmailConfigured,
+  sendReservationReceivedEmail,
+  validateReservationEmailPayload,
+} = require('./reservation-email');
 
 app.use(express.json());
 
@@ -44,6 +49,22 @@ app.use((req, res, next) => {
 // API endpoints
 app.post('/api/logout', (req, res) => {
   return res.status(200).json({ message: 'Logout realizado com sucesso' });
+});
+
+app.post('/api/reservation-confirmation', async (req, res) => {
+  const validationError = validateReservationEmailPayload(req.body);
+  if (validationError) return res.status(400).json({ error: validationError });
+  if (!isReservationEmailConfigured()) {
+    return res.status(503).json({ error: 'O envio de emails ainda não está configurado.' });
+  }
+
+  try {
+    await sendReservationReceivedEmail(req.body);
+    return res.status(202).json({ sent: true });
+  } catch (error) {
+    console.error('Falha no envio do email de recepção:', error.code || error.name || 'erro desconhecido');
+    return res.status(502).json({ error: 'Não foi possível enviar o email de recepção.' });
+  }
 });
 
 // SPA fallback - serve index.html para rotas não encontradas

@@ -524,7 +524,7 @@ function openReservationModal(roomId) {
   checkOutEl.addEventListener('change', updateTotal);
 
   // Submit
-  document.getElementById('reservationForm').addEventListener('submit', (e) => {
+  document.getElementById('reservationForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const ci = new Date(checkInEl.value);
     const co = new Date(checkOutEl.value);
@@ -547,6 +547,24 @@ function openReservationModal(roomId) {
 
     const saved = store.addReservation(reservation);
     showSuccess(saved, room);
+
+    const emailStatus = document.getElementById('reservationEmailStatus');
+    emailStatus.textContent = 'A enviar os detalhes da reserva para o seu email...';
+    try {
+      const response = await fetch('/api/reservation-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservation: saved, currency: store.getCurrency() }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.sent !== true) throw new Error('O serviço de email não confirmou o envio.');
+      emailStatus.textContent = `Enviámos os detalhes da reserva para ${saved.guest_email}.`;
+      emailStatus.style.color = 'var(--color-confirmed)';
+    } catch (error) {
+      console.error('Não foi possível enviar o email da reserva:', error);
+      emailStatus.textContent = 'A reserva foi registada, mas o email não foi enviado. Contacte a recepção para confirmar.';
+      emailStatus.style.color = 'var(--color-cancelled)';
+    }
   });
 }
 
@@ -590,6 +608,7 @@ function showSuccess(reservation, room) {
             <span>${formatCurrency(reservation.total_price)}</span>
           </div>
         </div>
+        <p id="reservationEmailStatus" role="status" aria-live="polite" style="margin-top:16px;"></p>
         <button class="btn btn-primary btn-lg" style="width:100%;margin-top:24px;" onclick="document.getElementById('reservationModal').style.display='none'">
           Fechar
         </button>

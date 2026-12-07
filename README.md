@@ -55,6 +55,10 @@ Atualmente, o backend Express também serve os arquivos estáticos do frontend e
 
 O arquivo `.env` serve apenas para desenvolvimento local; o `.env` real está ignorado pelo Git. No Render, configure variáveis pelo painel do serviço. Não existe variável de ambiente privada para o frontend atual: o navegador não consegue ler `.env`, e valores enviados ao cliente ficam públicos. O frontend e o backend estão configurados para a mesma origem; hospedar a interface como **Static Site** separado requer configurar uma URL pública de API e CORS, o que este projeto ainda não implementa.
 
+### Email automático de recepção
+
+Quando um cliente envia um pedido de reserva, o sistema envia um email de recepção com a referência, alojamento, datas, hóspedes, noites, valor estimado e horários/contactos configurados. Como o pedido começa com estado pendente, a mensagem informa que a recepção ainda precisa confirmar a disponibilidade. O envio requer SMTP configurado no ambiente do servidor; copie as variáveis SMTP de `.env.example` para `.env` local ou configure-as no painel do serviço em produção. `SMTP_FROM` pode ficar vazio para usar `SMTP_USER`. Nunca coloque a senha SMTP no frontend nem a envie pelo chat. `RECEPTION_EMAIL`, `RECEPTION_PHONE`, `RECEPTION_CHECK_IN_TIME` e `RECEPTION_CHECK_OUT_TIME` são opcionais.
+
 > **Atenção:** no estado atual, os dados são armazenados no `localStorage` do navegador e a autenticação é apenas demonstrativa. Antes de usar dados reais ou credenciais de clientes, implemente autenticação e persistência seguras no backend com um banco de dados.
 
 ## 👥 Usuários de Teste
