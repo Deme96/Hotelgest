@@ -57,7 +57,26 @@ O arquivo `.env` serve apenas para desenvolvimento local; o `.env` real está ig
 
 ### Email automático de recepção
 
-Quando um cliente envia um pedido de reserva, o sistema envia um email de recepção com a referência, alojamento, datas, hóspedes, noites, valor estimado e horários/contactos configurados. Como o pedido começa com estado pendente, a mensagem informa que a recepção ainda precisa confirmar a disponibilidade. O envio requer SMTP configurado no ambiente do servidor; copie as variáveis SMTP de `.env.example` para `.env` local ou configure-as no painel do serviço em produção. `SMTP_FROM` pode ficar vazio para usar `SMTP_USER`. Nunca coloque a senha SMTP no frontend nem a envie pelo chat. `RECEPTION_EMAIL`, `RECEPTION_PHONE`, `RECEPTION_CHECK_IN_TIME` e `RECEPTION_CHECK_OUT_TIME` são opcionais.
+Quando um cliente envia um pedido de reserva, o sistema envia um email de recepção com a referência, alojamento, datas, hóspedes, noites, valor estimado e horários/contactos configurados. Como o pedido começa com estado pendente, a mensagem informa que a recepção ainda precisa confirmar a disponibilidade. Todos os provedores usam a mesma rota interna de envio; escolha o perfil pelo `SMTP_PROVIDER`:
+
+| `SMTP_PROVIDER` | Servidor e porta predefinidos | Autenticação |
+| --- | --- | --- |
+| `gmail` | `smtp.gmail.com:465` (TLS) | `password` com senha de app ou `oauth2` |
+| `outlook` (`hotmail`) | `smtp-mail.outlook.com:587` (STARTTLS) | `oauth2` |
+| `microsoft365` | `smtp.office365.com:587` (STARTTLS) | `oauth2` |
+| `yahoo` | `smtp.mail.yahoo.com:465` (TLS) | senha de app |
+| `icloud` | `smtp.mail.me.com:587` (STARTTLS) | senha específica de app |
+| `custom` | Defina `SMTP_HOST`, `SMTP_PORT` e `SMTP_SECURE` | senha SMTP |
+
+Para configurar localmente, copie `.env.example` para `.env`, preencha `SMTP_PROVIDER` e `SMTP_USER` com o endereço remetente e reinicie o servidor. `SMTP_FROM` é opcional e, se vazio, usa `SMTP_USER`. As definições de host/porta/segurança são presets; preencha `SMTP_HOST`, `SMTP_PORT` ou `SMTP_SECURE` apenas para substituir um preset.
+
+**Gmail:** ative a verificação em duas etapas e use uma [senha de app](https://support.google.com/accounts/answer/185833), não a senha normal da conta; configure `SMTP_AUTH_TYPE=password` e `SMTP_PASS`. Em alternativa, escolha `oauth2` e configure as credenciais OAuth2 da Google (`SMTP_OAUTH_CLIENT_ID`, `SMTP_OAUTH_CLIENT_SECRET`, `SMTP_OAUTH_REFRESH_TOKEN`) com o escopo `https://mail.google.com/`.
+
+**Outlook.com/Hotmail e Microsoft 365:** use `SMTP_AUTH_TYPE=oauth2` e configure uma aplicação Microsoft Entra com permissão delegada `SMTP.Send`, consentimento e refresh token. O Outlook.com usa o tenant `consumers` por predefinição; Microsoft 365 usa `common` (ou defina `SMTP_OAUTH_TENANT` com o tenant ID). O código renova o access token usando o refresh token. A conta/tenant também precisa permitir SMTP AUTH. A [documentação oficial do Outlook.com](https://support.microsoft.com/en-us/outlook/pop-imap-and-smtp-settings-for-outlook-com) exige Modern Auth/OAuth2; autenticação com senha normal não é aceita.
+
+**Yahoo e iCloud:** ative a autenticação de dois fatores e crie uma senha específica de app nas definições da conta; use-a em `SMTP_PASS`.
+
+No Render, configure as mesmas variáveis no painel do serviço e faça novo deploy/restart. O servidor regista um aviso se a configuração estiver incompleta; a página de reserva também informa quando o provedor não aceita o envio. Reservas feitas antes de configurar o SMTP não são reenviadas automaticamente — depois de configurar, faça um novo pedido de teste usando um endereço que possa consultar. Nunca coloque senhas, client secrets ou refresh tokens no frontend, no Git ou no chat. `RECEPTION_EMAIL`, `RECEPTION_PHONE`, `RECEPTION_CHECK_IN_TIME` e `RECEPTION_CHECK_OUT_TIME` são opcionais.
 
 > **Atenção:** no estado atual, os dados são armazenados no `localStorage` do navegador e a autenticação é apenas demonstrativa. Antes de usar dados reais ou credenciais de clientes, implemente autenticação e persistência seguras no backend com um banco de dados.
 

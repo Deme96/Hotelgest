@@ -55,7 +55,9 @@ app.post('/api/reservation-confirmation', async (req, res) => {
   const validationError = validateReservationEmailPayload(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
   if (!isReservationEmailConfigured()) {
-    return res.status(503).json({ error: 'O envio de emails ainda não está configurado.' });
+    return res.status(503).json({
+      error: 'Email não configurado. Verifique SMTP_PROVIDER, SMTP_USER e as credenciais indicadas em .env.example.',
+    });
   }
 
   try {
@@ -63,7 +65,9 @@ app.post('/api/reservation-confirmation', async (req, res) => {
     return res.status(202).json({ sent: true });
   } catch (error) {
     console.error('Falha no envio do email de recepção:', error.code || error.name || 'erro desconhecido');
-    return res.status(502).json({ error: 'Não foi possível enviar o email de recepção.' });
+    return res.status(502).json({
+      error: 'O provedor recusou o envio. Confirme a autenticação e se o SMTP está ativado para esta conta.',
+    });
   }
 });
 
@@ -82,6 +86,9 @@ try {
 
 app.listen(port, () => {
   console.log(`Gestão Hotelar server escutando na porta ${port}`);
+  if (!isReservationEmailConfigured()) {
+    console.warn('Email de reservas inativo: configure SMTP_PROVIDER, SMTP_USER e a autenticação do provedor.');
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     const { exec } = require('child_process');

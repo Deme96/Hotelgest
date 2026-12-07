@@ -2,6 +2,25 @@ const nodemailer = require('nodemailer');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const SMTP_PROVIDERS = {
+  gmail: { host: 'smtp.gmail.com', port: 465, secure: true, authType: 'password', oauth: true },
+  outlook: { host: 'smtp-mail.outlook.com', port: 587, secure: false, authType: 'oauth2', oauth: true, microsoftOAuth: true, tenant: 'consumers' },
+  microsoft365: { host: 'smtp.office365.com', port: 587, secure: false, authType: 'oauth2', oauth: true, microsoftOAuth: true, tenant: 'common' },
+  yahoo: { host: 'smtp.mail.yahoo.com', port: 465, secure: true, authType: 'password' },
+  icloud: { host: 'smtp.mail.me.com', port: 587, secure: false, authType: 'password' },
+  custom: { host: '', port: 587, secure: false, authType: 'password' },
+};
+
+const SMTP_PROVIDER_ALIASES = {
+  'hotmail': 'outlook',
+  'hotmail.com': 'outlook',
+  'outlook.com': 'outlook',
+  'live.com': 'outlook',
+  'office365': 'microsoft365',
+  'microsoft-365': 'microsoft365',
+  'yahoo.com': 'yahoo',
+  'icloud.com': 'icloud',
+};
 
 function isValidDate(value) {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
@@ -9,13 +28,58 @@ function isValidDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+function getSmtpConfiguration() {
+  const requestedProvider = (process.env.SMTP_PROVIDER || 'custom').trim().toLowerCase();
+  const providerName = SMTP_PROVIDER_ALIASES[requestedProvider] || requestedProvider;
+  const provider = SMTP_PROVIDERS[providerName];
+  if (!provider) return null;
+
+  const authType = (process.env.SMTP_AUTH_TYPE || provider.authType).trim().toLowerCase();
+  const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : provider.port;
+  const secure = process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
+    : provider.secure;
+  const tenant = process.env.SMTP_OAUTH_TENANT || provider.tenant;
+
+  return {
+    providerName,
+    provider,
+    authType,
+    host: process.env.SMTP_HOST || provider.host,
+    port,
+    secure,
+    user: process.env.SMTP_USER || '',
+    password: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+    clientId: process.env.SMTP_OAUTH_CLIENT_ID || '',
+    clientSecret: process.env.SMTP_OAUTH_CLIENT_SECRET || '',
+    refreshToken: process.env.SMTP_OAUTH_REFRESH_TOKEN || '',
+    oauthTokenUrl: process.env.SMTP_OAUTH_TOKEN_URL
+      || (provider.microsoftOAuth
+        ? `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`
+        : ''),
+    oauthScope: process.env.SMTP_OAUTH_SCOPE || 'https://outlook.office.com/SMTP.Send offline_access',
+  };
+}
+
 function isReservationEmailConfigured() {
-  return Boolean(
-    process.env.SMTP_HOST
-    && process.env.SMTP_USER
-    && process.env.SMTP_PASS
-    && (process.env.SMTP_FROM || process.env.SMTP_USER)
-  );
+  const config = getSmtpConfiguration();
+  if (!config || !config.host || !config.user || !config.from
+    || !Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
+    return false;
+  }
+
+  if (config.authType === 'password') {
+    return Boolean(config.password)
+      && !['outlook', 'microsoft365'].includes(config.providerName);
+  }
+  if (config.authType === 'oauth2') {
+    return Boolean(config.provider.oauth
+      && config.clientId
+      && config.clientSecret
+      && config.refreshToken);
+  }
+  return false;
 }
 
 function validateReservationEmailPayload(payload) {
@@ -119,24 +183,65 @@ async function sendReservationReceivedEmail(payload) {
     receptionEmail ? `<p>Email da recepção: ${safe.receptionEmail}</p>` : '',
     receptionPhone ? `<p>Telefone da recepção: ${safe.receptionPhone}</p>` : '',
   ].filter(Boolean).join('');
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-  const port = Number(process.env.SMTP_PORT || 587);
+  const config = getSmtpConfiguration();
+  const auth = config.authType === 'oauth2'
+    ? {
+      type: 'OAuth2',
+      user: config.user,
+      ...(config.provider.microsoftOAuth ? {} : {
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        refreshToken: config.refreshToken,
+      }),
+    }
+    : { user: config.user, pass: config.password };
   const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: process.env.SMTP_SECURE === 'true' || (port === 465 && process.env.SMTP_SECURE !== 'false'),
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: !config.secure,
+    auth,
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 20000,
   });
+  if (config.provider.microsoftOAuth) {
+    transporter.set('oauth2_provision_cb', async (_user, _renew, callback) => {
+      try {
+        const response = await fetch(config.oauthTokenUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: config.clientId,
+            client_secret: config.clientSecret,
+            refresh_token: config.refreshToken,
+            grant_type: 'refresh_token',
+            scope: config.oauthScope,
+          }),
+        });
+        if (!response.ok) {
+          const error = new Error(`OAuth token endpoint returned ${response.status}`);
+          error.code = 'EOAUTH';
+          callback(error);
+          return;
+        }
+        const token = await response.json();
+        if (typeof token.access_token !== 'string' || !Number.isFinite(Number(token.expires_in))) {
+          const error = new Error('OAuth token endpoint returned an invalid response');
+          error.code = 'EOAUTH';
+          callback(error);
+          return;
+        }
+        callback(null, token.access_token, Date.now() + Number(token.expires_in) * 1000);
+      } catch (error) {
+        callback(error);
+      }
+    });
+  }
 
   await transporter.sendMail({
-    from: { name: hotelName, address: from },
-    replyTo: receptionEmail || from,
+    from: { name: hotelName, address: config.from },
+    replyTo: receptionEmail || config.from,
     to: reservation.guest_email.trim(),
     subject: `Recebemos o seu pedido de reserva — ${reference}`,
     text: [

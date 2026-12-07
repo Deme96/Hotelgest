@@ -556,13 +556,15 @@ function openReservationModal(roomId) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reservation: saved, currency: store.getCurrency() }),
       });
-      const result = await response.json();
-      if (!response.ok || result.sent !== true) throw new Error('O serviço de email não confirmou o envio.');
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.sent !== true) {
+        throw new Error(result.error || 'O serviço de email não confirmou o envio.');
+      }
       emailStatus.textContent = `Enviámos os detalhes da reserva para ${saved.guest_email}.`;
       emailStatus.style.color = 'var(--color-confirmed)';
     } catch (error) {
       console.error('Não foi possível enviar o email da reserva:', error);
-      emailStatus.textContent = 'A reserva foi registada, mas o email não foi enviado. Contacte a recepção para confirmar.';
+      emailStatus.textContent = `A reserva foi registada, mas o email não foi enviado. ${error.message || 'Contacte a recepção para confirmar.'}`;
       emailStatus.style.color = 'var(--color-cancelled)';
     }
   });
