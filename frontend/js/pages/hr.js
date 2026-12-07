@@ -462,43 +462,7 @@ function renderAttendanceList(container, parentContainer, employees, departments
       if (record) {
         const emp = store.getEmployeeById(record.employee_id);
         if (emp) {
-          if (employeeHasBiometric(emp, 'fingerprint')) {
-            punchOutBtn.textContent = '⏳ Lendo...';
-            punchOutBtn.disabled = true;
-            performBiometricScan('fingerprint', emp, (msg) => {}).then(() => {
-              const time = formatAppTime(new Date());
-              store.updateAttendanceRecord(record.id, {
-                time_out: time,
-                status: 'completed',
-                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada pelo autenticador do dispositivo (WebAuthn)',
-              });
-              renderHR(parentContainer);
-            }).catch(err => {
-              alert('Falha na verificação biométrica: ' + err.message);
-              punchOutBtn.textContent = 'Registrar Saída';
-              punchOutBtn.disabled = false;
-            });
-          } else if (employeeHasBiometric(emp, 'facial')) {
-            punchOutBtn.textContent = '⏳ A validar rosto...';
-            punchOutBtn.disabled = true;
-            performBiometricScan('facial', emp, (msg) => {
-              punchOutBtn.textContent = msg;
-            }).then(() => {
-              const time = formatAppTime(new Date());
-              store.updateAttendanceRecord(record.id, {
-                time_out: time,
-                status: 'completed',
-                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada por reconhecimento facial',
-              });
-              renderHR(parentContainer);
-            }).catch(err => {
-              alert('Falha na verificação facial: ' + err.message);
-              punchOutBtn.textContent = 'Registrar Saída';
-              punchOutBtn.disabled = false;
-            });
-          } else {
-            alert('Este funcionário não tem um método biométrico registado. A saída não foi registada.');
-          }
+          openAttendanceModal(record, emp, today, parentContainer, 'punchOut');
         }
       }
     }
@@ -827,15 +791,19 @@ function openEmployeeModal(employee, parentContainer, departments) {
   });
 }
 
-function openAttendanceModal(record, employee, todayDate, parentContainer) {
+function openAttendanceModal(record, employee, todayDate, parentContainer, action = 'manual') {
   const isEdit = !!record;
+  const isPunchOut = action === 'punchOut';
+  let punchOutVerified = false;
   const modal = document.getElementById('hrModal');
   const content = document.getElementById('hrModalContent');
   const hasFP = employeeHasBiometric(employee, 'fingerprint');
   const hasFace = employeeHasBiometric(employee, 'facial');
   const biometricHint = hasFP && hasFace ? 'Métodos registados: autenticador do dispositivo e reconhecimento facial.' : hasFP ? 'Método registado: autenticador do dispositivo.' : hasFace ? 'Método registado: reconhecimento facial.' : 'Nenhum método biométrico registado para este funcionário.';
 
-  const statuses = isEdit ? [
+  const statuses = isPunchOut ? [
+    { value: 'completed', label: 'Concluído (Saída)' },
+  ] : isEdit ? [
     { value: 'working', label: 'Trabalhando (Registrar apenas Entrada)' },
     { value: 'completed', label: 'Concluído (Entrada e Saída)' },
     { value: 'day_off', label: 'Folga' },
@@ -849,7 +817,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
 
   content.innerHTML = `
     <div class="modal-header">
-      <h2>${isEdit ? 'Editar Registo de Ponto' : 'Registo de Entrada Biométrica'}</h2>
+      <h2>${isPunchOut ? 'Registo de Saída Biométrica' : isEdit ? 'Editar Registo de Ponto' : 'Registo de Entrada Biométrica'}</h2>
       <button class="modal-close" id="closeAttModal">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
@@ -868,7 +836,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
             ${statuses.map(s => `<option value="${s.value}" ${isEdit && record.status === s.value ? 'selected' : (!isEdit && s.value === 'day_off' ? 'selected' : '')}>${s.label}</option>`).join('')}
           </select>
         </div>
-        ${!isEdit ? `
+        ${(!isEdit || isPunchOut) ? `
           <div style="background:var(--color-surface);padding:12px;border-radius:var(--radius-md);margin-bottom:16px;border:1px solid var(--color-border-light);">
             <label class="form-label">Autenticação Biométrica</label>
             <div id="biometricStatus" style="font-size:13px;color:var(--color-text-light);margin-bottom:12px;">Escolha um método de autenticação abaixo</div>
@@ -892,11 +860,11 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
         <div class="form-row" id="timeFields" style="display: ${isEdit && (record.status === 'working' || record.status === 'completed') ? 'grid' : 'none'};">
           <div class="form-group">
             <label class="form-label">Hora Entrada</label>
-            <input type="time" class="form-input" id="attTimeIn" value="${isEdit ? record.time_in : ''}">
+            <input type="time" class="form-input" id="attTimeIn" value="${isEdit ? record.time_in : ''}" ${isPunchOut ? 'readonly' : ''}>
           </div>
           <div class="form-group">
             <label class="form-label">Hora Saída</label>
-            <input type="time" class="form-input" id="attTimeOut" value="${isEdit ? record.time_out : ''}">
+            <input type="time" class="form-input" id="attTimeOut" value="${isPunchOut ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : (isEdit ? record.time_out : '')}" ${isPunchOut ? 'readonly' : ''}>
           </div>
         </div>
         <div class="form-group">
@@ -1047,23 +1015,35 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
               setTimeout(onTimeout, 60000); // 60 second timeout
             });
 
-            // Register attendance with facial recognition
+            // Registar entrada ou saída com reconhecimento facial
             const now = formatAppTime(new Date());
-            const data = {
-              employee_id: employee.id,
-              employee_name: employee.name,
-              date: todayDate,
-              time_in: now,
-              time_out: '',
-              status: 'working',
-              notes: 'Entrada registada por reconhecimento facial',
-              biometric_method: 'facial',
-              biometric_device: 'câmera',
-              biometric_match_score: Number(verification.similarity.toFixed(3)),
-            };
-            
-            store.addAttendanceRecord(data);
-            biometricStatusEl.textContent = '✓ Entrada registada com sucesso!';
+            if (isPunchOut) {
+              punchOutVerified = true;
+              store.updateAttendanceRecord(record.id, {
+                time_out: now,
+                status: 'completed',
+                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada por reconhecimento facial',
+                biometric_method: 'facial',
+                biometric_device: 'câmera',
+                biometric_match_score: Number(verification.similarity.toFixed(3)),
+              });
+              biometricStatusEl.textContent = '✓ Saída registada com reconhecimento facial!';
+            } else {
+              const data = {
+                employee_id: employee.id,
+                employee_name: employee.name,
+                date: todayDate,
+                time_in: now,
+                time_out: '',
+                status: 'working',
+                notes: 'Entrada registada por reconhecimento facial',
+                biometric_method: 'facial',
+                biometric_device: 'câmera',
+                biometric_match_score: Number(verification.similarity.toFixed(3)),
+              };
+              store.addAttendanceRecord(data);
+              biometricStatusEl.textContent = '✓ Entrada registada com sucesso!';
+            }
             biometricStatusEl.style.color = 'var(--color-confirmed)';
             
             setTimeout(() => {
@@ -1094,23 +1074,33 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
               });
 
               fingerprintText.textContent = '✓ Verificação concluída com sucesso.';
-              biometricStatusEl.textContent = '✓ Entrada registada pelo autenticador do dispositivo';
-              biometricStatusEl.style.color = 'var(--color-confirmed)';
-
               const now = formatAppTime(new Date());
-              const data = {
-                employee_id: employee.id,
-                employee_name: employee.name,
-                date: todayDate,
-                time_in: now,
-                time_out: '',
-                status: 'working',
-                notes: 'Ponto registado pelo autenticador do dispositivo (WebAuthn)',
-                biometric_method: 'fingerprint',
-                biometric_device: 'autenticador do dispositivo',
-              };
-
-              store.addAttendanceRecord(data);
+              if (isPunchOut) {
+                punchOutVerified = true;
+                store.updateAttendanceRecord(record.id, {
+                  time_out: now,
+                  status: 'completed',
+                  notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada pelo autenticador do dispositivo (WebAuthn)',
+                  biometric_method: 'fingerprint',
+                  biometric_device: 'autenticador do dispositivo',
+                });
+                biometricStatusEl.textContent = '✓ Saída registada pelo autenticador do dispositivo';
+              } else {
+                const data = {
+                  employee_id: employee.id,
+                  employee_name: employee.name,
+                  date: todayDate,
+                  time_in: now,
+                  time_out: '',
+                  status: 'working',
+                  notes: 'Ponto registado pelo autenticador do dispositivo (WebAuthn)',
+                  biometric_method: 'fingerprint',
+                  biometric_device: 'autenticador do dispositivo',
+                };
+                store.addAttendanceRecord(data);
+                biometricStatusEl.textContent = '✓ Entrada registada pelo autenticador do dispositivo';
+              }
+              biometricStatusEl.style.color = 'var(--color-confirmed)';
               setTimeout(() => {
                 stopMediaStream(biometricVideo);
                 biometricPreview.style.display = 'none';
@@ -1160,6 +1150,10 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
 
   document.getElementById('attForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (isPunchOut && !punchOutVerified) {
+      alert('A saída exige validação biométrica. Escolha o rosto ou o autenticador do dispositivo.');
+      return;
+    }
     const status = document.getElementById('attStatus').value;
     if (!isEdit && (status === 'working' || status === 'completed')) {
       alert('O registo de entrada ou saída exige validação biométrica.');
