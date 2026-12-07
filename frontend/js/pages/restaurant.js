@@ -2,7 +2,7 @@
 // Gestão Hotelar - Restaurant & Bar Page (Table Map, Reservations & Orders POS)
 // ============================================================
 
-import { store, formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
 
 const TABLE_STATUS_LABELS = {
@@ -805,7 +805,7 @@ function renderOrderRow(o) {
   return `
     <tr>
       <td><strong style="font-family:monospace;">#${o.id.substring(0,8)}</strong></td>
-      <td>${new Date(o.created_at).toLocaleString('pt-PT')}</td>
+      <td>${formatAppDateTime(o.created_at)}</td>
       <td><strong>${o.guest_name}</strong></td>
       <td>${tableName}</td>
       <td style="font-weight:bold;color:var(--color-navy);">${formatCurrency(o.total)}</td>
@@ -1015,12 +1015,12 @@ function openPaymentModal(order, parentContainer) {
         <label class="form-label">Método de Pagamento *</label>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:8px;">
           ${renderPaymentMethodOption('dinheiro', 'Dinheiro', initialMethod)}
-          ${renderPaymentMethodOption('multibanco', 'Multibanco (TPA)', initialMethod)}
+          ${renderPaymentMethodOption('multibanco', 'TPA / Cartão', initialMethod)}
           ${renderPaymentMethodOption('cartao', 'Cartão (Crédito/Débito)', initialMethod)}
-          ${renderPaymentMethodOption('mbway', 'MBWay', initialMethod)}
+          ${renderPaymentMethodOption('mbway', 'Carteira móvel', initialMethod)}
           ${renderPaymentMethodOption('orange_money', 'Orange Money', initialMethod)}
           ${renderPaymentMethodOption('teletacu', 'Teletacu', initialMethod)}
-          ${renderPaymentMethodOption('pix', 'PIX', initialMethod)}
+          ${renderPaymentMethodOption('pix', 'Pagamento por QR', initialMethod)}
           ${renderPaymentMethodOption('internacional', 'Pagamento Internacional', initialMethod)}
         </div>
       </div>
@@ -1173,26 +1173,26 @@ function renderPaymentDetailsFields(method, data = {}) {
     return `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
         <div>
-          <label class="form-label">Entidad</label>
-          <input id="paymentEntity" class="form-input" type="text" value="${data.entity || ''}" placeholder="Entidade" />
+          <label class="form-label">Banco / Entidade</label>
+          <input id="paymentEntity" class="form-input" type="text" value="${data.entity || ''}" placeholder="Banco ou TPA" />
         </div>
         <div>
           <label class="form-label">Referência</label>
           <input id="paymentReference" class="form-input" type="text" value="${data.reference || ''}" placeholder="Referência" />
         </div>
       </div>
-      <div style="margin-bottom:20px; font-size:13px; color:var(--color-text-muted);">Use o terminal Multibanco / TPA para concluir o pagamento e registre a referência.</div>
+      <div style="margin-bottom:20px; font-size:13px; color:var(--color-text-muted);">Registe a referência fornecida pelo terminal de pagamento (TPA).</div>
       ${noteField}
     `;
   }
 
   if (method === 'pix') {
-    const qrText = data.pixKey || data.note || 'PIX';
+    const qrText = data.pixKey || data.note || 'Dados de pagamento';
     return `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
         <div>
-          <label class="form-label">Chave PIX</label>
-          <input id="paymentPixKey" class="form-input" type="text" value="${data.pixKey || ''}" placeholder="Email, telefone ou chave" />
+          <label class="form-label">Dados para pagamento</label>
+          <input id="paymentPixKey" class="form-input" type="text" value="${data.pixKey || ''}" placeholder="Conta, telefone ou referência" />
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
           <label class="form-label">Referência</label>
@@ -1204,7 +1204,7 @@ function renderPaymentDetailsFields(method, data = {}) {
         <span style="font-size:13px; color:var(--color-text-muted);">Mostre o QR para o cliente escanear.</span>
       </div>
       <div id="paymentQrWrapper" style="display:flex; justify-content:center; margin-bottom:20px;">
-        ${data.pixKey ? `<img id="paymentQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrText)}" alt="PIX QR" />` : '<div id="paymentQrImage" style="width:180px;height:180px;background:var(--color-surface);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);border:1px dashed var(--color-border);">QR Code</div>'}
+        ${data.pixKey ? `<img id="paymentQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrText)}" alt="QR Code com dados de pagamento" />` : '<div id="paymentQrImage" style="width:180px;height:180px;background:var(--color-surface);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);border:1px dashed var(--color-border);">QR Code</div>'}
       </div>
       ${noteField}
     `;
@@ -1212,7 +1212,7 @@ function renderPaymentDetailsFields(method, data = {}) {
 
   if (method === 'mbway' || method === 'orange_money' || method === 'teletacu') {
     const labelByMethod = {
-      mbway: 'Número MBWay',
+      mbway: 'Número da carteira móvel',
       orange_money: 'Número Orange Money',
       teletacu: 'Número Teletacu'
     };
@@ -1267,7 +1267,7 @@ function bindQRCodeButtons(method) {
   generateQrBtn.addEventListener('click', () => {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     if (!pixKey) {
-      alert('Introduza a chave PIX antes de gerar o código QR.');
+      alert('Introduza os dados de pagamento antes de gerar o código QR.');
       return;
     }
     const qrImage = document.getElementById('paymentQrImage');
@@ -1296,7 +1296,7 @@ function collectPaymentDetails(method) {
     const entity = document.getElementById('paymentEntity')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!entity || !reference) {
-      alert('Preencha a entidade e a referência Multibanco.');
+      alert('Preencha os dados do TPA e a referência.');
       return null;
     }
     return { ...details, entity, reference };
@@ -1306,7 +1306,7 @@ function collectPaymentDetails(method) {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!pixKey) {
-      alert('Introduza a chave PIX.');
+      alert('Introduza os dados de pagamento.');
       return null;
     }
     return { ...details, pixKey, reference, qrGenerated: true };
@@ -1347,9 +1347,9 @@ function printOrderReceipt(orderId) {
 
   const additionalInfo = [];
   if (paymentDetails.reference) additionalInfo.push(`Referência: ${paymentDetails.reference}`);
-  if (paymentDetails.pixKey) additionalInfo.push(`PIX: ${paymentDetails.pixKey}`);
+  if (paymentDetails.pixKey) additionalInfo.push(`Dados para pagamento: ${paymentDetails.pixKey}`);
   if (paymentDetails.entity) additionalInfo.push(`Entidade: ${paymentDetails.entity}`);
-  if (paymentDetails.walletNumber) additionalInfo.push(`${order.payment_method === 'mbway' ? 'MBWay' : order.payment_method === 'orange_money' ? 'Orange Money' : order.payment_method === 'teletacu' ? 'Teletacu' : 'Conta'}: ${paymentDetails.walletNumber}`);
+  if (paymentDetails.walletNumber) additionalInfo.push(`${order.payment_method === 'mbway' ? 'Carteira móvel' : order.payment_method === 'orange_money' ? 'Orange Money' : order.payment_method === 'teletacu' ? 'Teletacu' : 'Conta'}: ${paymentDetails.walletNumber}`);
 
   const detailLines = additionalInfo.length > 0 ? `<p>${additionalInfo.join('<br>')}</p>` : '';
 
@@ -1374,7 +1374,7 @@ function printOrderReceipt(orderId) {
         </div>
         <div class="divider"></div>
         <p>Pedido: #${order.id.substring(0,8)}<br>
-        Data: ${new Date(order.created_at).toLocaleString('pt-PT')}<br>
+        Data: ${formatAppDateTime(order.created_at)}<br>
         Mesa: ${tableName}<br>
         Cliente: ${order.guest_name}<br>
         Método: ${paymentLabel}</p>
@@ -1406,12 +1406,12 @@ function printOrderReceipt(orderId) {
 function formatOrderPaymentMethod(method) {
   const map = {
     dinheiro: 'Dinheiro',
-    multibanco: 'Multibanco',
+    multibanco: 'TPA / Cartão',
     cartao: 'Cartão',
-    mbway: 'MBWay',
+    mbway: 'Carteira móvel',
     orange_money: 'Orange Money',
     teletacu: 'Teletacu',
-    pix: 'PIX',
+    pix: 'Pagamento por QR',
     internacional: 'Pagamento Internacional'
   };
   return map[method] || method.toUpperCase();
@@ -1519,7 +1519,7 @@ function printGeneralReport(startDate, endDate, zone, status) {
             ${filtered.map(o => `
               <tr>
                 <td>#${o.id.substring(0,8)}</td>
-                <td>${new Date(o.created_at).toLocaleString('pt-PT')}</td>
+                <td>${formatAppDateTime(o.created_at)}</td>
                 <td>${o.zone}</td>
                 <td>${o.guest_name}</td>
                 <td class="text-right">${formatCurrency(o.total)}</td>
@@ -1534,7 +1534,7 @@ function printGeneralReport(startDate, endDate, zone, status) {
           </tfoot>
         </table>
         <div style="text-align:center; margin-top:40px; font-size:12px;">
-          Impresso em: ${new Date().toLocaleString('pt-PT')}
+          Impresso em: ${formatAppDateTime(new Date())}
         </div>
       </body>
     </html>

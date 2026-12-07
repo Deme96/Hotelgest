@@ -1,7 +1,7 @@
 import { store } from './store.js';
 
 export const TRANSLATIONS = {
-  'pt-BR': {
+  'pt-GW': {
     // Menus
     'menu.dashboard': 'Dashboard',
     'menu.calendar': 'Calendário',
@@ -495,7 +495,7 @@ export const TRANSLATIONS = {
 };
 
 // Fallback logic for other languages to English if not fully translated in this demo
-const BASE_LANGS = ['pt-BR', 'en-US', 'es-ES', 'fr-FR', 'ar-SA'];
+const BASE_LANGS = ['pt-GW', 'en-US', 'es-ES', 'fr-FR', 'ar-SA'];
 
 export function t(key, vars = {}) {
   let lang = store.getLanguage();
@@ -503,8 +503,8 @@ export function t(key, vars = {}) {
     lang = 'en-US'; // fallback to English for non-core languages in this demo to save file size
   }
 
-  const dict = TRANSLATIONS[lang] || TRANSLATIONS['pt-BR'];
-  let text = dict[key] || TRANSLATIONS['en-US'][key] || TRANSLATIONS['pt-BR'][key] || key;
+  const dict = TRANSLATIONS[lang] || TRANSLATIONS['pt-GW'];
+  let text = dict[key] || TRANSLATIONS['en-US'][key] || TRANSLATIONS['pt-GW'][key] || key;
 
   // Simple template replacement
   for (const [k, v] of Object.entries(vars)) {

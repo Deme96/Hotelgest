@@ -2,7 +2,7 @@
 // Gestão Hotelar - Client Page (Public Landing)
 // ============================================================
 
-import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatCurrency } from '../store.js';
+import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatCurrency, formatAppDate } from '../store.js';
 
 const ACCOMMODATION_LABELS = {
   hotel: 'Hotel',
@@ -383,7 +383,7 @@ function openReservationModal(roomId) {
           </div>
           <div class="form-group">
             <label class="form-label">${t('client.phone')} *</label>
-            <input type="tel" class="form-input" id="resPhone" required placeholder="+55 (11) 99999-9999">
+            <input type="tel" class="form-input" id="resPhone" required autocomplete="tel" placeholder="+245 9X XXX XX XX">
           </div>
         </div>
         <div class="form-row">
@@ -534,7 +534,7 @@ function showSuccess(reservation, room) {
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function closeModal() {

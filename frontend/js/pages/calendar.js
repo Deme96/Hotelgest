@@ -2,7 +2,7 @@
 // Gestão Hotelar - Calendar Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 const STATUS_LABELS = {
@@ -164,7 +164,7 @@ function selectDate(dateStr) {
   const drawerBody = document.getElementById('drawerBody');
 
   const d = new Date(dateStr + 'T12:00:00');
-  drawerTitle.textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  drawerTitle.textContent = formatAppDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const reservations = store.getReservationsForDate(dateStr);
 
@@ -229,7 +229,7 @@ function bindEvents(container) {
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 

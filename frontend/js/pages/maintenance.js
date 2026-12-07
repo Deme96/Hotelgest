@@ -2,7 +2,7 @@
 // Gestão Hotelar - Manutenção do Sistema (Submenus: Privilégios + Ajustes)
 // ============================================================
 
-import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS } from '../store.js';
+import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
 import { biometricService } from '../biometric-service.js';
 
@@ -288,7 +288,7 @@ function renderSettings(contentEl, parentContainer) {
         </div>
         <div style="background:var(--color-cream); padding:16px; border-radius:var(--radius-md);">
           <div style="font-size:12px; color:var(--color-text-muted); margin-bottom:4px;">Última Atualização</div>
-          <div style="font-weight:600;">${new Date().toLocaleDateString('pt-BR')}</div>
+          <div style="font-weight:600;">${formatAppDate(new Date())}</div>
         </div>
       </div>
 
@@ -392,17 +392,27 @@ function waitForVideoReady(videoElement, timeout = 2500) {
   });
 }
 
+function getUserCredentialId(user) {
+  const biometrics = Array.isArray(user?.biometric)
+    ? user.biometric
+    : user?.biometric ? [user.biometric] : [];
+  const credential = biometrics.find(item => item.type === 'fingerprint');
+  const credentialId = credential?.credentialId || credential?.template || credential?.id;
+  if (!credentialId) {
+    throw new Error('Este utilizador não tem um autenticador do dispositivo registado.');
+  }
+  return credentialId;
+}
+
 async function performBiometricScan(method, user) {
   if (method === 'fingerprint') {
-    try {
-      const result = await biometricService.verifyCredential({ userId: user.id });
-      return result.signature || result.authenticatorData || 'fingerprint_verified';
-    } catch (err) {
-      console.warn('Fallback para template fingerprint simulado:', err);
-      return 'FINGERPRINT_SIMULATED_TEMPLATE_' + Date.now();
-    }
+    const result = await biometricService.verifyCredential({
+      credentialId: getUserCredentialId(user)
+    });
+    if (!result) throw new Error('Falha na verificação do autenticador do dispositivo.');
+    return result.credentialId;
   }
-  return null;
+  throw new Error('Método de autenticação inválido.');
 }
 
 // ---- User Modal ----
@@ -466,11 +476,11 @@ function openUserModal(user, parentContainer) {
 
           <!-- Fingerprint Fields -->
           <div class="biometric-method" style="margin-bottom:12px; padding:12px; background:#fff; border-radius:var(--radius-sm); display:${isEdit && userHasBiometric(user, 'fingerprint') ? 'block' : 'none'};">
-            <label class="form-label" style="font-size:12px; margin-bottom:6px;">ID da Impressão Digital</label>
-            <input type="text" class="form-input" id="usrFingerprintId" placeholder="ID do leitor ou template" value="${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'fingerprint' ? user.biometric.id || '' : ''}" />
+            <label class="form-label" style="font-size:12px; margin-bottom:6px;">ID do autenticador do dispositivo</label>
+            <input type="text" class="form-input" id="usrFingerprintId" placeholder="Registado pelo dispositivo" value="${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'fingerprint' ? user.biometric.id || '' : ''}" readonly />
             
-            <label class="form-label" style="font-size:12px; margin-bottom:6px; margin-top:8px;">Template de Biometria</label>
-            <textarea class="form-textarea" id="usrFingerprintTemplate" placeholder="Dados biométricos capturados (preenchido automaticamente)" style="min-height:60px;">${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'fingerprint' ? user.biometric.template || user.biometric.data || '' : ''}</textarea>
+            <label class="form-label" style="font-size:12px; margin-bottom:6px; margin-top:8px;">Credencial do autenticador</label>
+            <textarea class="form-textarea" id="usrFingerprintTemplate" placeholder="Registada pelo autenticador do dispositivo" readonly style="min-height:60px;">${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'fingerprint' ? user.biometric.template || user.biometric.data || '' : ''}</textarea>
             
             <button type="button" class="btn btn-outline" id="usrFingerprintBtn" style="margin-top:8px; font-size:12px; width:100%;">
               🔐 Procurar Leitor Biométrico
@@ -637,20 +647,21 @@ function openUserModal(user, parentContainer) {
   fingerprintBtn.addEventListener('click', async (e) => {
     e.preventDefault();
     try {
-      biometricStatus.textContent = '👆 Procurando leitor biométrico...';
+      biometricStatus.textContent = 'A preparar o autenticador do dispositivo...';
       biometricStatus.style.display = 'block';
       biometricStatus.style.color = 'var(--color-text-light)';
 
       const result = await biometricService.registerCredential({
-        userId: user?.id || 'temp_user',
+        username: document.getElementById('usrUsername').value || 'user',
         displayName: document.getElementById('usrName').value || 'Utilizador',
-        userName: document.getElementById('usrUsername').value || 'user'
       });
 
-      fingerprintTemplate.value = result.credentialId || result.publicKeyBase64 || 'biometric_verified_' + Date.now();
-      biometricStatus.textContent = '✓ Impressão digital registada com sucesso!';
+      if (!result) throw new Error('O registo do autenticador foi cancelado.');
+      document.getElementById('usrFingerprintId').value = result.credentialId;
+      fingerprintTemplate.value = result.credentialId;
+      biometricStatus.textContent = '✓ Autenticador do dispositivo registado com sucesso!';
       biometricStatus.style.color = 'var(--color-confirmed)';
-      fingerprintBtn.textContent = '✓ Impressão Digital Registada';
+      fingerprintBtn.textContent = '✓ Autenticador registado';
       fingerprintBtn.disabled = true;
     } catch (err) {
       console.error(err);
@@ -751,7 +762,7 @@ function renderLogs(contentEl, parentContainer) {
   function formatLogRow(log) {
     return `
       <tr>
-        <td style="white-space:nowrap; font-size:12px;">${new Date(log.date).toLocaleString('pt-BR')}</td>
+        <td style="white-space:nowrap; font-size:12px;">${formatAppDateTime(log.date)}</td>
         <td><span class="badge badge-navy">${log.user}</span></td>
         <td><strong>${log.action}</strong></td>
         <td style="font-size:13px; color:var(--color-text-light);">${log.details}</td>

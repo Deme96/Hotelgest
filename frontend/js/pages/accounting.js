@@ -1,11 +1,11 @@
-import { store , formatCurrency, formatPaymentMethod } from '../store.js';
+import { store, formatCurrency, formatPaymentMethod, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
 
 let currentFilter = 'month'; // 'day', 'week', 'month', 'year'
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export function renderAccounting(container) {
@@ -625,7 +625,7 @@ function printFnBReport(startDate, endDate, zone, status) {
             ${filtered.map(o => `
               <tr>
                 <td>#${o.id.substring(0,8)}</td>
-                <td>${new Date(o.created_at).toLocaleString('pt-PT')}</td>
+                <td>${formatAppDateTime(o.created_at)}</td>
                 <td>${o.guest_name}</td>
                 <td>${formatPaymentMethod(o.payment_method || '--')}</td>
                 <td class="text-right">${formatCurrency(o.total)}</td>
@@ -648,7 +648,7 @@ function printFnBReport(startDate, endDate, zone, status) {
         </div>
         
         <div style="text-align:center; margin-top:40px; font-size:12px;">
-          Impresso em: ${new Date().toLocaleString('pt-PT')}
+          Impresso em: ${formatAppDateTime(new Date())}
         </div>
       </body>
     </html>
@@ -720,7 +720,7 @@ function viewFnBReport(startDate, endDate, zone, status) {
             ${filtered.map(o => `
               <tr>
                 <td>#${o.id.substring(0,8)}</td>
-                <td>${new Date(o.created_at).toLocaleString('pt-PT')}</td>
+                <td>${formatAppDateTime(o.created_at)}</td>
                 <td>${o.guest_name}</td>
                 <td>${formatPaymentMethod(o.payment_method || '--')}</td>
                 <td class="text-right">${formatCurrency(o.total)}</td>
@@ -734,7 +734,7 @@ function viewFnBReport(startDate, endDate, zone, status) {
             ${Object.entries(byMethod).map(([m, val]) => `<li>${formatPaymentMethod(m)}: ${formatCurrency(val)}</li>`).join('')}
           </ul>
         </div>
-        <div class="footer">Visualizado em: ${new Date().toLocaleString('pt-PT')}</div>
+        <div class="footer">Visualizado em: ${formatAppDateTime(new Date())}</div>
       </body>
     </html>
   `);
@@ -803,10 +803,10 @@ function printRoomReport(startDate, endDate, roomType, status) {
             ${filtered.length > 0 ? filtered.map(r => `
               <tr>
                 <td>#${r.id.substring(0,8)}</td>
-                <td>${new Date(r.check_in).toLocaleDateString('pt-PT')}</td>
+                <td>${formatAppDate(r.check_in)}</td>
                 <td>${r.guest_name}</td>
                 <td>${r.room_type_name || '--'}</td>
-                <td>${(r.payment_method || '--').toUpperCase()}</td>
+                <td>${formatPaymentMethod(r.payment_method)}</td>
                 <td class="text-right">${formatCurrency(r.total_price || 0)}</td>
               </tr>
             `).join('') : `
@@ -839,7 +839,7 @@ function printRoomReport(startDate, endDate, roomType, status) {
         </div>
         
         <div style="text-align:center; margin-top:40px; font-size:12px;">
-          Impresso em: ${new Date().toLocaleString('pt-PT')}
+          Impresso em: ${formatAppDateTime(new Date())}
         </div>
       </body>
     </html>
@@ -920,10 +920,10 @@ function viewRoomReport(startDate, endDate, roomType, status) {
             ${filtered.length > 0 ? filtered.map(r => `
               <tr>
                 <td>#${r.id.substring(0,8)}</td>
-                <td>${new Date(r.check_in).toLocaleDateString('pt-PT')}</td>
+                <td>${formatAppDate(r.check_in)}</td>
                 <td>${r.guest_name}</td>
                 <td>${r.room_type_name || '--'}</td>
-                <td>${(r.payment_method || '--').toUpperCase()}</td>
+                <td>${formatPaymentMethod(r.payment_method)}</td>
                 <td class="text-right">${formatCurrency(r.total_price || 0)}</td>
               </tr>
             `).join('') : `
@@ -947,7 +947,7 @@ function viewRoomReport(startDate, endDate, roomType, status) {
             </ul>
           </div>
         </div>
-        <div class="footer">Visualizado em: ${new Date().toLocaleString('pt-PT')}</div>
+        <div class="footer">Visualizado em: ${formatAppDateTime(new Date())}</div>
       </body>
     </html>
   `);

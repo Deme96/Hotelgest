@@ -2,7 +2,7 @@
 // Gestão Hotelar - Reservations Management Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
 
 const STATUS_LABELS = {
@@ -19,7 +19,7 @@ const ALL_STATUSES = ['pending', 'confirmed', 'checked_in', 'checked_out', 'canc
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 let searchTerm = '';
@@ -277,11 +277,11 @@ function openBillingModal(reservationId, guestName, amount, invoiceId = null, co
           <option value="cartão_débito" ${initialPaymentMethod === 'cartão_débito' ? 'selected' : ''}>Cartão de Débito</option>
           <option value="dinheiro" ${initialPaymentMethod === 'dinheiro' ? 'selected' : ''}>Dinheiro</option>
           <option value="transferência" ${initialPaymentMethod === 'transferência' ? 'selected' : ''}>Transferência Bancária</option>
-          <option value="multibanco" ${initialPaymentMethod === 'multibanco' ? 'selected' : ''}>Multibanco</option>
-          <option value="mbway" ${initialPaymentMethod === 'mbway' ? 'selected' : ''}>MBWay</option>
+          <option value="multibanco" ${initialPaymentMethod === 'multibanco' ? 'selected' : ''}>TPA / Cartão</option>
+          <option value="mbway" ${initialPaymentMethod === 'mbway' ? 'selected' : ''}>Carteira móvel</option>
           <option value="orange_money" ${initialPaymentMethod === 'orange_money' ? 'selected' : ''}>Orange Money</option>
           <option value="teletacu" ${initialPaymentMethod === 'teletacu' ? 'selected' : ''}>Teletacu</option>
-          <option value="pix" ${initialPaymentMethod === 'pix' ? 'selected' : ''}>PIX</option>
+          <option value="pix" ${initialPaymentMethod === 'pix' ? 'selected' : ''}>Pagamento por QR</option>
           <option value="internacional" ${initialPaymentMethod === 'internacional' ? 'selected' : ''}>Pagamento Internacional</option>
           <option value="cheque" ${initialPaymentMethod === 'cheque' ? 'selected' : ''}>Cheque</option>
           <option value="voucher" ${initialPaymentMethod === 'voucher' ? 'selected' : ''}>Voucher</option>
@@ -386,7 +386,7 @@ function renderPaymentDetailsFields(method, data = {}) {
           <input id="paymentReference" class="form-input" type="text" value="${data.reference || ''}" placeholder="Referência" />
         </div>
       </div>
-      <div style="margin-bottom:20px; font-size:13px; color:var(--color-text-muted);">Registre a referência do pagamento após concluir a transferência via TPA ou Multibanco.</div>
+      <div style="margin-bottom:20px; font-size:13px; color:var(--color-text-muted);">Registe a referência fornecida pelo terminal de pagamento (TPA).</div>
       ${noteField}
     `;
   }
@@ -395,27 +395,27 @@ function renderPaymentDetailsFields(method, data = {}) {
     return `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
         <div>
-          <label class="form-label">Chave PIX</label>
-          <input id="paymentPixKey" class="form-input" type="text" value="${data.pixKey || ''}" placeholder="Email, telefone ou chave PIX" />
+          <label class="form-label">Dados para pagamento</label>
+          <input id="paymentPixKey" class="form-input" type="text" value="${data.pixKey || ''}" placeholder="Conta, telefone ou referência" />
         </div>
         <div>
           <label class="form-label">Referência</label>
-          <input id="paymentReference" class="form-input" type="text" value="${data.reference || ''}" placeholder="Referência PIX" />
+          <input id="paymentReference" class="form-input" type="text" value="${data.reference || ''}" placeholder="Referência do pagamento" />
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
         <button type="button" class="btn btn-outline" id="generateInvoiceQrBtn">Gerar QR Code</button>
-        <span style="font-size:13px; color:var(--color-text-muted);">Escaneie o QR com uma app PIX para pagar.</span>
+        <span style="font-size:13px; color:var(--color-text-muted);">O código QR contém os dados de pagamento indicados.</span>
       </div>
       <div id="paymentQrWrapper" style="display:flex; justify-content:center; margin-bottom:20px;">
-        ${data.pixKey ? `<img id="paymentQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(data.pixKey)}" alt="PIX QR" />` : '<div id="paymentQrImage" style="width:180px;height:180px;background:var(--color-surface);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);border:1px dashed var(--color-border);">QR Code</div>'}
+        ${data.pixKey ? `<img id="paymentQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(data.pixKey)}" alt="QR Code com dados de pagamento" />` : '<div id="paymentQrImage" style="width:180px;height:180px;background:var(--color-surface);display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);border:1px dashed var(--color-border);">QR Code</div>'}
       </div>
       ${noteField}
     `;
   }
 
   if (method === 'mbway' || method === 'orange_money' || method === 'teletacu') {
-    const methodLabel = method === 'mbway' ? 'MBWay' : method === 'orange_money' ? 'Orange Money' : 'Teletacu';
+    const methodLabel = method === 'mbway' ? 'Carteira móvel' : method === 'orange_money' ? 'Orange Money' : 'Teletacu';
     return `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
         <div>
@@ -528,7 +528,7 @@ function collectPaymentDetails(method) {
     const pixKey = document.getElementById('paymentPixKey')?.value.trim();
     const reference = document.getElementById('paymentReference')?.value.trim();
     if (!pixKey) {
-      alert('Introduza a chave PIX.');
+      alert('Introduza os dados para pagamento.');
       return null;
     }
     return { ...details, pixKey, reference, qrGenerated: true };
@@ -717,7 +717,7 @@ function printInvoice(invoice, reservation) {
           </div>
           <div class="detail-group">
             <div class="detail-label">Data de Emissão</div>
-            <div class="detail-value">${new Date(invoice.date).toLocaleDateString('pt-PT')}</div>
+            <div class="detail-value">${formatAppDate(invoice.date)}</div>
           </div>
           <div class="detail-group">
             <div class="detail-label">Período de Estadia</div>
@@ -765,7 +765,7 @@ function printInvoice(invoice, reservation) {
 
         <div class="footer">
           <p>Obrigado pela sua estadia! Esta fatura foi emitida digitalmente e tem validade legal.</p>
-          <p>Emitida em: ${new Date().toLocaleString('pt-PT')}</p>
+          <p>Emitida em: ${formatAppDateTime(new Date())}</p>
         </div>
       </body>
     </html>

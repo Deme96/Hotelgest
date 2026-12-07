@@ -2,7 +2,7 @@
 // Gestão Hotelar - Meeting Rooms Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 
@@ -184,7 +184,7 @@ function openMeetingReservationModal(rooms, parentContainer, reservation = null)
           </div>
           <div class="form-group">
             <label class="form-label">Telefone *</label>
-            <input type="tel" class="form-input" id="mrPhone" required placeholder="+244 9XX XXX XXX" value="${reservation?.guest_phone || ''}">
+            <input type="tel" class="form-input" id="mrPhone" required autocomplete="tel" placeholder="+245 9X XXX XX XX" value="${reservation?.guest_phone || ''}">
           </div>
         </div>
         <div class="form-row">
@@ -255,7 +255,7 @@ function openMeetingReservationModal(rooms, parentContainer, reservation = null)
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function getStatusLabel(status) {

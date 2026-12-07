@@ -32,16 +32,39 @@ const STORAGE_KEYS = {
   menuItems: 'Dunia Hotel_menu_items',
 };
 
+export const APP_LOCALE = 'pt-GW';
+export const APP_TIME_ZONE = 'Africa/Bissau';
+
+export function formatAppDate(value, options = {}) {
+  const date = value instanceof Date ? value : new Date(value);
+  return date.toLocaleDateString(APP_LOCALE, { ...options, timeZone: APP_TIME_ZONE });
+}
+
+export function formatAppTime(value, options = {}) {
+  const date = value instanceof Date ? value : new Date(value);
+  return date.toLocaleTimeString(APP_LOCALE, {
+    hour: '2-digit',
+    minute: '2-digit',
+    ...options,
+    timeZone: APP_TIME_ZONE,
+  });
+}
+
+export function formatAppDateTime(value, options = {}) {
+  const date = value instanceof Date ? value : new Date(value);
+  return date.toLocaleString(APP_LOCALE, { ...options, timeZone: APP_TIME_ZONE });
+}
+
 // Supported currencies with labels and locale mapping
 export const CURRENCY_OPTIONS = [
-  { code: 'XOF', label: 'XOF - Franco CFA', locale: 'fr-FR' },
-  { code: 'EUR', label: 'EUR - Euro', locale: 'de-DE' },
-  { code: 'USD', label: 'USD - Dólar US', locale: 'en-US' },
+  { code: 'XOF', label: 'XOF - Franco CFA da África Ocidental', locale: APP_LOCALE },
+  { code: 'EUR', label: 'EUR - Euro', locale: APP_LOCALE },
+  { code: 'USD', label: 'USD - Dólar dos EUA', locale: APP_LOCALE },
 ];
 
 // All supported language options
 export const LANGUAGE_OPTIONS = [
-  { code: 'pt-BR', label: '🇧🇷 Português' },
+  { code: 'pt-GW', label: '🇬🇼 Português (Guiné-Bissau)' },
   { code: 'en-US', label: '🇺🇸 English' },
   { code: 'fr-FR', label: '🇫🇷 Français' },
   { code: 'es-ES', label: '🇪🇸 Español' },
@@ -50,12 +73,12 @@ export const LANGUAGE_OPTIONS = [
 
 export const PAYMENT_METHOD_LABELS = {
   dinheiro: 'Dinheiro',
-  multibanco: 'Multibanco',
+  multibanco: 'TPA / Cartão',
   cartao: 'Cartão',
-  mbway: 'MBWay',
+  mbway: 'Carteira móvel',
   orange_money: 'Orange Money',
   teletacu: 'Teletacu',
-  pix: 'PIX',
+  pix: 'Pagamento por QR',
   internacional: 'Pagamento Internacional',
   'transferência': 'Transferência Bancária',
   transferencia: 'Transferência Bancária',
@@ -213,7 +236,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Carlos Silva',
       guest_email: 'carlos.silva@email.com',
-      guest_phone: '+55 11 99876-5432',
+      guest_phone: '+245 9X XXX XX 01',
       room_type_id: rt[0].id,
       room_type_name: rt[0].name,
       check_in: '2026-06-10',
@@ -228,7 +251,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Ana Pereira',
       guest_email: 'ana.pereira@email.com',
-      guest_phone: '+55 21 98765-4321',
+      guest_phone: '+245 9X XXX XX 02',
       room_type_id: rt[1].id,
       room_type_name: rt[1].name,
       check_in: '2026-06-05',
@@ -243,7 +266,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Família Santos',
       guest_email: 'santos.familia@email.com',
-      guest_phone: '+55 31 97654-3210',
+      guest_phone: '+245 9X XXX XX 03',
       room_type_id: rt[3].id,
       room_type_name: rt[3].name,
       check_in: '2026-06-15',
@@ -258,7 +281,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Miguel Costa',
       guest_email: 'miguel.costa@email.com',
-      guest_phone: '+55 41 96543-2109',
+      guest_phone: '+245 9X XXX XX 04',
       room_type_id: rt[2].id,
       room_type_name: rt[2].name,
       check_in: '2026-05-20',
@@ -273,7 +296,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Juliana Almeida',
       guest_email: 'juliana@email.com',
-      guest_phone: '+55 51 95432-1098',
+      guest_phone: '+245 9X XXX XX 05',
       room_type_id: rt[4].id,
       room_type_name: rt[4].name,
       check_in: '2026-07-01',
@@ -288,7 +311,7 @@ function getSeedReservations(roomTypes) {
       id: generateId(),
       guest_name: 'Pedro Ferreira',
       guest_email: 'pedro.f@email.com',
-      guest_phone: '+55 61 94321-0987',
+      guest_phone: '+245 9X XXX XX 06',
       room_type_id: rt[5].id,
       room_type_name: rt[5].name,
       check_in: '2026-06-12',
@@ -385,7 +408,7 @@ function getSeedTableReservations(tables) {
       table_code: 'V7',
       zone: 'restaurant_vip',
       client_name: 'João Mendes',
-      client_phone: '+55 11 91234-5678',
+      client_phone: '+245 9X XXX XX 11',
       date: '2026-06-09',
       time: '19:30',
       num_guests: 4,
@@ -398,7 +421,7 @@ function getSeedTableReservations(tables) {
       table_code: 'S3',
       zone: 'restaurant_standard',
       client_name: 'Maria Oliveira',
-      client_phone: '+55 21 99876-1234',
+      client_phone: '+245 9X XXX XX 12',
       date: '2026-06-09',
       time: '20:00',
       num_guests: 2,
@@ -411,7 +434,7 @@ function getSeedTableReservations(tables) {
       table_code: 'BV2',
       zone: 'bar_vip',
       client_name: 'Ricardo Lopes',
-      client_phone: '+55 31 98765-4321',
+      client_phone: '+245 9X XXX XX 13',
       date: '2026-06-09',
       time: '21:00',
       num_guests: 3,
@@ -424,7 +447,7 @@ function getSeedTableReservations(tables) {
       table_code: 'BV5',
       zone: 'bar_vip',
       client_name: 'Fernanda Souza',
-      client_phone: '+55 41 97654-3210',
+      client_phone: '+245 9X XXX XX 14',
       date: '2026-06-10',
       time: '18:00',
       num_guests: 2,
@@ -437,7 +460,7 @@ function getSeedTableReservations(tables) {
       table_code: 'V1',
       zone: 'restaurant_vip',
       client_name: 'André Lima',
-      client_phone: '+55 51 96543-2109',
+      client_phone: '+245 9X XXX XX 15',
       date: '2026-06-08',
       time: '12:30',
       num_guests: 5,
@@ -598,15 +621,15 @@ function getSeedDepartments() {
 
 function getSeedEmployees() {
   return [
-    { id: generateId(), name: 'Mariana Silva', email: 'mariana.silva@gestaohotelar.example', phone: '+55 11 91111-1111', role: 'Recepcionista', department_id: 'dept_reception', admission_date: '2025-01-15', status: 'active' },
-    { id: generateId(), name: 'João Santos', email: 'joao.santos@gestaohotelar.example', phone: '+55 11 92222-2222', role: 'Recepcionista Noturno', department_id: 'dept_reception', admission_date: '2025-03-01', status: 'active' },
-    { id: generateId(), name: 'Ana Costa', email: 'ana.costa@gestaohotelar.example', phone: '+55 11 93333-3333', role: 'Camareira', department_id: 'dept_housekeeping', admission_date: '2024-11-10', status: 'active' },
-    { id: generateId(), name: 'Lúcia Ferreira', email: 'lucia.ferreira@gestaohotelar.example', phone: '+55 11 94444-4444', role: 'Chefe de Governança', department_id: 'dept_housekeeping', admission_date: '2023-08-05', status: 'active' },
-    { id: generateId(), name: 'Carlos Mendes', email: 'carlos.mendes@gestaohotelar.example', phone: '+55 11 95555-5555', role: 'Garçom', department_id: 'dept_fb', admission_date: '2025-05-20', status: 'active' },
-    { id: generateId(), name: 'Roberto Almeida', email: 'roberto.almeida@gestaohotelar.example', phone: '+55 11 96666-6666', role: 'Chef de Cozinha', department_id: 'dept_fb', admission_date: '2024-02-12', status: 'active' },
-    { id: generateId(), name: 'Fernando Gomes', email: 'fernando.gomes@gestaohotelar.example', phone: '+55 11 97777-7777', role: 'Técnico de Manutenção', department_id: 'dept_maintenance', admission_date: '2024-06-18', status: 'active' },
-    { id: generateId(), name: 'Patrícia Lima', email: 'patricia.lima@gestaohotelar.example', phone: '+55 11 98888-8888', role: 'Assistente Financeiro', department_id: 'dept_admin', admission_date: '2023-10-01', status: 'active' },
-    { id: generateId(), name: 'Bruno Alves', email: 'bruno.alves@gestaohotelar.example', phone: '+55 11 99999-9999', role: 'Instrutor de Natação', department_id: 'dept_leisure', admission_date: '2025-10-05', status: 'inactive' },
+    { id: generateId(), name: 'Mariana Silva', email: 'mariana.silva@gestaohotelar.example', phone: '+245 9X XXX XX 21', role: 'Recepcionista', department_id: 'dept_reception', admission_date: '2025-01-15', status: 'active' },
+    { id: generateId(), name: 'João Santos', email: 'joao.santos@gestaohotelar.example', phone: '+245 9X XXX XX 22', role: 'Recepcionista Noturno', department_id: 'dept_reception', admission_date: '2025-03-01', status: 'active' },
+    { id: generateId(), name: 'Ana Costa', email: 'ana.costa@gestaohotelar.example', phone: '+245 9X XXX XX 23', role: 'Camareira', department_id: 'dept_housekeeping', admission_date: '2024-11-10', status: 'active' },
+    { id: generateId(), name: 'Lúcia Ferreira', email: 'lucia.ferreira@gestaohotelar.example', phone: '+245 9X XXX XX 24', role: 'Chefe de Governança', department_id: 'dept_housekeeping', admission_date: '2023-08-05', status: 'active' },
+    { id: generateId(), name: 'Carlos Mendes', email: 'carlos.mendes@gestaohotelar.example', phone: '+245 9X XXX XX 25', role: 'Garçom', department_id: 'dept_fb', admission_date: '2025-05-20', status: 'active' },
+    { id: generateId(), name: 'Roberto Almeida', email: 'roberto.almeida@gestaohotelar.example', phone: '+245 9X XXX XX 26', role: 'Chef de Cozinha', department_id: 'dept_fb', admission_date: '2024-02-12', status: 'active' },
+    { id: generateId(), name: 'Fernando Gomes', email: 'fernando.gomes@gestaohotelar.example', phone: '+245 9X XXX XX 27', role: 'Técnico de Manutenção', department_id: 'dept_maintenance', admission_date: '2024-06-18', status: 'active' },
+    { id: generateId(), name: 'Patrícia Lima', email: 'patricia.lima@gestaohotelar.example', phone: '+245 9X XXX XX 28', role: 'Assistente Financeiro', department_id: 'dept_admin', admission_date: '2023-10-01', status: 'active' },
+    { id: generateId(), name: 'Bruno Alves', email: 'bruno.alves@gestaohotelar.example', phone: '+245 9X XXX XX 29', role: 'Instrutor de Natação', department_id: 'dept_leisure', admission_date: '2025-10-05', status: 'inactive' },
   ];
 }
 
@@ -667,7 +690,7 @@ function getSeedNotifications() {
       title: 'Bem-vindo ao Sistema de Gestão Hoteleira',
       message: 'O sistema de gestão hoteleira foi inicializado com sucesso.',
       date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      time: formatAppTime(new Date()),
       read: false,
       type: 'info'
     }
@@ -1075,7 +1098,8 @@ class Store {
 
   // --- Localization & Currency ---
   getLanguage() {
-    return this.getSetting('language', 'pt-BR');
+    const language = this.getSetting('language', APP_LOCALE);
+    return language === 'pt-BR' ? APP_LOCALE : language;
   }
 
   setLanguage(lang) {
@@ -1832,7 +1856,7 @@ class Store {
     const newNotif = {
       id: generateId(),
       date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      time: formatAppTime(new Date()),
       read: false,
       type: 'info',
       ...data
@@ -1962,7 +1986,7 @@ export function formatCurrency(value) {
   const currency = store.getCurrency();
   const converted = store.convertPrice(value, currency);
   const currInfo = CURRENCY_OPTIONS.find(c => c.code === currency);
-  const locale = currInfo ? currInfo.locale : 'pt-BR';
+  const locale = currInfo ? currInfo.locale : APP_LOCALE;
   try {
     return new Intl.NumberFormat(locale, { style: 'currency', currency: currency }).format(converted);
   } catch {

@@ -2,7 +2,7 @@
 // Gestão Hotelar - Dashboard Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 
@@ -19,7 +19,7 @@ export function renderDashboard(container) {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
-  const monthName = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const monthName = formatAppDate(now, { month: 'long', year: 'numeric' });
 
   const revenue = store.getMonthlyRevenue(year, month);
   const expenses = store.getMonthlyExpenses(year, month);
@@ -459,6 +459,6 @@ function formatK(val) {
 
 function formatDateShort(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  return formatAppDate(d, { day: '2-digit', month: 'short' });
 }
 

@@ -5,8 +5,18 @@ const path = require('path');
 const fs = require('fs');
 const app = express();
 const port = process.env.PORT || 8081;
+const humanPackagePath = path.join(__dirname, '../node_modules/@vladmandic/human');
 
 app.use(express.json());
+
+app.use('/vendor/human/dist', express.static(path.join(humanPackagePath, 'dist'), {
+  fallthrough: false,
+  index: false
+}));
+app.use('/vendor/human/models', express.static(path.join(humanPackagePath, 'models'), {
+  fallthrough: false,
+  index: false
+}));
 
 // Servir arquivos estáticos do frontend (garante index.html por padrão)
 const frontendPath = path.join(__dirname, '../frontend');

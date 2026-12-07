@@ -2,7 +2,7 @@
 // Gestão Hotelar - Pool Billing Page (Faturação da Piscina)
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 const SERVICE_TYPES = [
@@ -25,7 +25,7 @@ const INVOICE_STATUS_LABELS = {
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function getServiceLabel(value) {

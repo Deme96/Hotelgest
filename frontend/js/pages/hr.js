@@ -2,7 +2,7 @@
 // Gestão Hotelar - Human Resources Page (Employees & Attendance)
 // ============================================================
 
-import { store } from '../store.js';
+import { store, formatAppDate, formatAppTime } from '../store.js';
 import { t } from '../i18n.js';
 import { biometricService } from '../biometric-service.js';
 
@@ -24,7 +24,7 @@ const ATTENDANCE_STATUS_LABELS = {
 function formatDate(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 // WebAuthn helpers
@@ -189,12 +189,23 @@ async function getFingerprintCredentialId(employee) {
     throw new Error('Nenhuma impressão digital cadastrada para este funcionário.');
   }
 
-  const credentialId = fpCred.template || fpCred.id;
+  const credentialId = fpCred.credentialId || fpCred.id || fpCred.template;
   if (!credentialId) {
-    throw new Error('Credencial biometric não encontrada para este funcionário.');
+    throw new Error('Autenticador do dispositivo não encontrado para este funcionário.');
   }
 
   return credentialId;
+}
+
+function getFacialTemplate(employee) {
+  const biometrics = Array.isArray(employee?.biometric)
+    ? employee.biometric
+    : employee?.biometric ? [employee.biometric] : [];
+  const facialCredential = biometrics.find(item => item.type === 'facial');
+  if (!facialCredential?.template) {
+    throw new Error('Este funcionário não tem um rosto registado.');
+  }
+  return facialCredential.template;
 }
 
 async function performBiometricScan(method, employee, onStatus = () => {}) {
@@ -209,36 +220,47 @@ async function performBiometricScan(method, employee, onStatus = () => {}) {
     video.playsInline = true;
     video.srcObject = stream;
 
-    await waitForVideoReady(video);
-    await sleep(1200);
+    try {
+      await waitForVideoReady(video);
+      if (!video.videoWidth || !video.videoHeight) {
+        throw new Error('A câmera não disponibilizou uma imagem válida.');
+      }
 
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 320;
-    canvas.height = video.videoHeight || 240;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    stopMediaStream(video);
+      onStatus('A validar o rosto no dispositivo...');
+      await sleep(500);
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Não foi possível preparar a imagem da câmera.');
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    return canvas.toDataURL('image/png');
+      const result = await biometricService.verifyFace(canvas, getFacialTemplate(employee));
+      if (!result.verified) {
+        throw new Error('O rosto capturado não corresponde ao rosto registado.');
+      }
+      return { method: 'facial', similarity: result.similarity };
+    } finally {
+      stopMediaStream(video);
+    }
   }
 
   if (method === 'fingerprint') {
     const credentialId = await getFingerprintCredentialId(employee);
-    onStatus('Preparando verificação biometric...');
+    onStatus('A aguardar confirmação no autenticador do dispositivo...');
     const assertionData = await biometricService.verifyCredential({
       credentialId,
       onStatus,
     });
 
     if (!assertionData) {
-      throw new Error('Falha na verificação biométrica.');
+      throw new Error('Falha na verificação do autenticador do dispositivo.');
     }
 
-    return assertionData.signature || assertionData.credentialId || credentialId;
+    return { method: 'fingerprint' };
   }
 
-  await sleep(800);
-  return `fingerprint-template-${Date.now()}`;
+  throw new Error('Método de autenticação inválido.');
 }
 
 function employeeHasBiometric(employee, type) {
@@ -327,7 +349,7 @@ function renderAttendanceList(container, parentContainer, employees, departments
     return a.name.localeCompare(b.name);
   });
 
-  const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const nowTime = formatAppTime(new Date());
 
   container.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-md);">
@@ -407,8 +429,8 @@ function renderAttendanceList(container, parentContainer, employees, departments
         if (employeeHasBiometric(emp, 'fingerprint')) {
           punchInBtn.textContent = '⏳ Lendo...';
           punchInBtn.disabled = true;
-          performBiometricScan('fingerprint', emp, (msg) => {}).then(template => {
-            const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          performBiometricScan('fingerprint', emp, (msg) => {}).then(() => {
+            const time = formatAppTime(new Date());
             store.addAttendanceRecord({
               employee_id: emp.id,
               employee_name: emp.name,
@@ -416,10 +438,9 @@ function renderAttendanceList(container, parentContainer, employees, departments
               time_in: time,
               time_out: '',
               status: 'working',
-              notes: 'Entrada registada por impressão digital (WebAuthn)',
+              notes: 'Entrada registada pelo autenticador do dispositivo (WebAuthn)',
               biometric_method: 'fingerprint',
-              biometric_device: 'leitor biométrico',
-              biometric_template: template,
+              biometric_device: 'autenticador do dispositivo',
             });
             renderHR(parentContainer);
           }).catch(err => {
@@ -427,8 +448,10 @@ function renderAttendanceList(container, parentContainer, employees, departments
             punchInBtn.textContent = 'Registrar Entrada';
             punchInBtn.disabled = false;
           });
+        } else if (employeeHasBiometric(emp, 'facial')) {
+          openAttendanceModal(null, emp, today, parentContainer);
         } else {
-          alert('Este funcionário não tem uma impressão digital registada. Aceda ao separador «Funcionários» e edite o perfil para configurar o leitor biométrico.');
+          alert('Este funcionário não tem um método biométrico registado. Configure o autenticador do dispositivo ou o rosto no perfil do funcionário.');
           openAttendanceModal(null, emp, today, parentContainer);
         }
       }
@@ -442,12 +465,12 @@ function renderAttendanceList(container, parentContainer, employees, departments
           if (employeeHasBiometric(emp, 'fingerprint')) {
             punchOutBtn.textContent = '⏳ Lendo...';
             punchOutBtn.disabled = true;
-            performBiometricScan('fingerprint', emp, (msg) => {}).then(template => {
-              const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            performBiometricScan('fingerprint', emp, (msg) => {}).then(() => {
+              const time = formatAppTime(new Date());
               store.updateAttendanceRecord(record.id, {
                 time_out: time,
                 status: 'completed',
-                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada por impressão digital (WebAuthn)',
+                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada pelo autenticador do dispositivo (WebAuthn)',
               });
               renderHR(parentContainer);
             }).catch(err => {
@@ -455,14 +478,26 @@ function renderAttendanceList(container, parentContainer, employees, departments
               punchOutBtn.textContent = 'Registrar Saída';
               punchOutBtn.disabled = false;
             });
-          } else {
-            alert('Este funcionário não tem uma impressão digital registada. O registo de saída será efetuado manualmente.');
-            const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-            store.updateAttendanceRecord(record.id, {
-              time_out: time,
-              status: 'completed'
+          } else if (employeeHasBiometric(emp, 'facial')) {
+            punchOutBtn.textContent = '⏳ A validar rosto...';
+            punchOutBtn.disabled = true;
+            performBiometricScan('facial', emp, (msg) => {
+              punchOutBtn.textContent = msg;
+            }).then(() => {
+              const time = formatAppTime(new Date());
+              store.updateAttendanceRecord(record.id, {
+                time_out: time,
+                status: 'completed',
+                notes: (record.notes ? record.notes + '\\n' : '') + 'Saída registada por reconhecimento facial',
+              });
+              renderHR(parentContainer);
+            }).catch(err => {
+              alert('Falha na verificação facial: ' + err.message);
+              punchOutBtn.textContent = 'Registrar Saída';
+              punchOutBtn.disabled = false;
             });
-            renderHR(parentContainer);
+          } else {
+            alert('Este funcionário não tem um método biométrico registado. A saída não foi registada.');
           }
         }
       }
@@ -517,7 +552,7 @@ function openEmployeeModal(employee, parentContainer, departments) {
           </div>
           <div class="form-group">
             <label class="form-label">Telefone</label>
-            <input type="text" class="form-input" id="empPhone" value="${isEdit ? employee.phone : ''}" placeholder="+55 11 99999-9999">
+            <input type="tel" class="form-input" id="empPhone" value="${isEdit ? employee.phone : ''}" autocomplete="tel" placeholder="+245 9X XXX XX XX">
           </div>
         </div>
         <div class="form-row">
@@ -549,13 +584,13 @@ function openEmployeeModal(employee, parentContainer, departments) {
           <div class="form-group">
             <label class="form-label">Métodos de Autenticação</label>
             <div style="display:flex;gap:12px;align-items:center;">
-              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="empBiometricFingerprint" ${employeeHasBiometric(employee,'fingerprint') ? 'checked' : ''} /> Windows Hello / Impressão Digital</label>
+              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="empBiometricFingerprint" ${employeeHasBiometric(employee,'fingerprint') ? 'checked' : ''} /> Autenticador do dispositivo</label>
               <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="empBiometricFacial" ${employeeHasBiometric(employee,'facial') ? 'checked' : ''} /> Reconhecimento Facial</label>
             </div>
           </div>
           <div class="form-group">
             <label class="form-label">IDs / Perfis Biométricos</label>
-            <input type="text" class="form-input" id="empBiometricIdFingerprint" value="${isEdit && Array.isArray(employee.biometric) ? (employee.biometric.find(b=>b.type==='fingerprint')?.id||'') : (isEdit && employee.biometric?.type==='fingerprint' ? employee.biometric.id||'' : '')}" placeholder="ID impressão digital" />
+            <input type="text" class="form-input" id="empBiometricIdFingerprint" value="${isEdit && Array.isArray(employee.biometric) ? (employee.biometric.find(b=>b.type==='fingerprint')?.id||'') : (isEdit && employee.biometric?.type==='fingerprint' ? employee.biometric.id||'' : '')}" placeholder="ID do autenticador local" />
             <input type="text" class="form-input" id="empBiometricIdFacial" value="${isEdit && Array.isArray(employee.biometric) ? (employee.biometric.find(b=>b.type==='facial')?.id||'') : (isEdit && employee.biometric?.type==='facial' ? employee.biometric.id||'' : '')}" placeholder="ID / referência facial" style="margin-top:8px;" />
           </div>
         </div>
@@ -563,7 +598,7 @@ function openEmployeeModal(employee, parentContainer, departments) {
           <label class="form-label">Capturas Biométricas</label>
           <div id="biometricStatus" style="font-size:13px;color:var(--color-text-light);margin-bottom:8px;">Use os botões abaixo para capturar os métodos selecionados.</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <button type="button" class="btn btn-secondary btn-sm" id="captureFingerprintBtn">Configurar Windows Hello / Biometria</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="captureFingerprintBtn">Registar autenticador do dispositivo</button>
             <button type="button" class="btn btn-secondary btn-sm" id="captureFacialBtn">Capturar Reconhecimento Facial</button>
           </div>
           <div id="biometricPreview" style="display:none;flex-direction:column;gap:10px;">
@@ -623,9 +658,9 @@ function openEmployeeModal(employee, parentContainer, departments) {
     const fc = biometricFacialCheckbox.checked;
     biometricControls.style.display = (fp || fc) ? 'block' : 'none';
     if (fp && fc) {
-      biometricStatus.textContent = 'Métodos selecionados: Windows Hello e Reconhecimento Facial.';
+      biometricStatus.textContent = 'Métodos selecionados: autenticador do dispositivo e reconhecimento facial.';
     } else if (fp) {
-      biometricStatus.textContent = 'Método selecionado: Windows Hello / Impressão Digital.';
+      biometricStatus.textContent = 'Método selecionado: autenticador do dispositivo.';
     } else if (fc) {
       biometricStatus.textContent = 'Método selecionado: Reconhecimento Facial.';
     } else {
@@ -645,7 +680,7 @@ function openEmployeeModal(employee, parentContainer, departments) {
   updateBiometricSection();
 
   captureFingerprintBtn.addEventListener('click', async () => {
-    biometricStatus.textContent = '👆 Procurando leitor e aguardando impressão digital...';
+    biometricStatus.textContent = 'A preparar o autenticador do dispositivo...';
     captureFingerprintBtn.disabled = true;
 
     try {
@@ -664,13 +699,12 @@ function openEmployeeModal(employee, parentContainer, departments) {
         throw new Error('Registro cancelado ou falhou.');
       }
 
-      const templateValue = credentialData.publicKeyBase64 || credentialData.credentialId;
       const fingerprintId = credentialData.credentialId;
 
       biometricIdFingerprintInput.value = fingerprintId;
-      biometricTemplateFingerprintInput.value = templateValue;
-      biometricNoteInput.value = 'Impressão digital capturada pelo leitor biométrico (WebAuthn).';
-      biometricStatus.textContent = '✓ Impressão digital capturada com sucesso.';
+      biometricTemplateFingerprintInput.value = fingerprintId;
+      biometricNoteInput.value = 'Autenticador local registado através de WebAuthn.';
+      biometricStatus.textContent = '✓ Autenticador do dispositivo registado com sucesso.';
       biometricStatus.style.color = 'var(--color-confirmed)';
     } catch (err) {
       biometricStatus.textContent = `❌ Erro: ${err.message}`;
@@ -691,7 +725,7 @@ function openEmployeeModal(employee, parentContainer, departments) {
       biometricVideo.srcObject = stream;
       biometricPreview.style.display = 'flex';
       capturePhotoBtn.style.display = 'inline-flex';
-      biometricStatus.textContent = 'Posicione seu rosto e clique em Capturar Foto.';
+      biometricStatus.textContent = 'Posicione o rosto e selecione «Capturar Foto».';
       await waitForVideoReady(biometricVideo);
     } catch (err) {
       biometricPreview.style.display = 'none';
@@ -701,24 +735,34 @@ function openEmployeeModal(employee, parentContainer, departments) {
     }
   });
 
-  capturePhotoBtn.addEventListener('click', () => {
+  capturePhotoBtn.addEventListener('click', async () => {
+    capturePhotoBtn.disabled = true;
     try {
+      biometricStatus.textContent = 'A extrair o modelo facial localmente...';
       const canvas = document.createElement('canvas');
-      canvas.width = biometricVideo.videoWidth || 320;
-      canvas.height = biometricVideo.videoHeight || 240;
+      canvas.width = biometricVideo.videoWidth;
+      canvas.height = biometricVideo.videoHeight;
+      if (!canvas.width || !canvas.height) {
+        throw new Error('A câmera ainda não disponibilizou uma imagem.');
+      }
       const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Não foi possível preparar a imagem da câmera.');
       ctx.drawImage(biometricVideo, 0, 0, canvas.width, canvas.height);
-      const snapshot = canvas.toDataURL('image/png');
+      const descriptor = await biometricService.extractFaceDescriptor(canvas);
       stopMediaStream(biometricVideo);
       biometricPreview.style.display = 'none';
       capturePhotoBtn.style.display = 'none';
       biometricIdFacialInput.value = biometricIdFacialInput.value || `face-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
-      biometricTemplateFacialInput.value = snapshot;
-      biometricNoteInput.value = 'Imagem facial capturada com sucesso.';
-      biometricStatus.textContent = 'Reconhecimento facial capturado com sucesso.';
+      biometricTemplateFacialInput.value = JSON.stringify(descriptor);
+      biometricNoteInput.value = 'Modelo facial criado localmente no navegador.';
+      biometricStatus.textContent = 'Modelo facial registado localmente com sucesso.';
+      biometricStatus.style.color = 'var(--color-confirmed)';
     } catch (err) {
-      biometricStatus.textContent = 'Erro ao capturar a foto.';
+      biometricStatus.textContent = `Não foi possível registar o rosto: ${err.message}`;
+      biometricStatus.style.color = 'var(--color-cancelled)';
       console.error(err);
+    } finally {
+      capturePhotoBtn.disabled = false;
     }
   });
 
@@ -729,20 +773,29 @@ function openEmployeeModal(employee, parentContainer, departments) {
     e.preventDefault();
     const methods = [];
     if (biometricFingerprintCheckbox.checked) {
+      if (!biometricIdFingerprintInput.value || !biometricTemplateFingerprintInput.value) {
+        alert('Registe o autenticador do dispositivo antes de guardar o funcionário.');
+        return;
+      }
       methods.push({
         type: 'fingerprint',
-        id: biometricIdFingerprintInput.value || `finger-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`,
-        template: biometricTemplateFingerprintInput.value || `fingerprint-template-${Date.now()}`,
+        id: biometricIdFingerprintInput.value,
+        credentialId: biometricIdFingerprintInput.value,
+        template: biometricIdFingerprintInput.value,
         note: biometricNoteInput.value,
-        device: 'leitor biométrico',
+        device: 'autenticador do dispositivo',
         registeredAt: new Date().toISOString(),
       });
     }
     if (biometricFacialCheckbox.checked) {
+      if (!biometricTemplateFacialInput.value) {
+        alert('Registe o rosto do funcionário antes de guardar.');
+        return;
+      }
       methods.push({
         type: 'facial',
         id: biometricIdFacialInput.value || `face-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`,
-        template: biometricTemplateFacialInput.value || `facial-template-${Date.now()}`,
+        template: biometricTemplateFacialInput.value,
         note: biometricNoteInput.value,
         device: 'câmera',
         registeredAt: new Date().toISOString(),
@@ -780,11 +833,15 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
   const content = document.getElementById('hrModalContent');
   const hasFP = employeeHasBiometric(employee, 'fingerprint');
   const hasFace = employeeHasBiometric(employee, 'facial');
-  const biometricHint = hasFP && hasFace ? 'Biometrias cadastradas: Impressão Digital e Reconhecimento Facial.' : hasFP ? 'Biometria cadastrada: Impressão Digital.' : hasFace ? 'Biometria cadastrada: Reconhecimento Facial.' : 'Nenhuma biometria cadastrada para este funcionário.';
+  const biometricHint = hasFP && hasFace ? 'Métodos registados: autenticador do dispositivo e reconhecimento facial.' : hasFP ? 'Método registado: autenticador do dispositivo.' : hasFace ? 'Método registado: reconhecimento facial.' : 'Nenhum método biométrico registado para este funcionário.';
 
-  const statuses = [
+  const statuses = isEdit ? [
     { value: 'working', label: 'Trabalhando (Registrar apenas Entrada)' },
     { value: 'completed', label: 'Concluído (Entrada e Saída)' },
+    { value: 'day_off', label: 'Folga' },
+    { value: 'vacation', label: 'Férias' },
+    { value: 'absent', label: 'Falta' },
+  ] : [
     { value: 'day_off', label: 'Folga' },
     { value: 'vacation', label: 'Férias' },
     { value: 'absent', label: 'Falta' },
@@ -816,7 +873,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
             <label class="form-label">Autenticação Biométrica</label>
             <div id="biometricStatus" style="font-size:13px;color:var(--color-text-light);margin-bottom:12px;">Escolha um método de autenticação abaixo</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm biometric-punch-btn" data-method="fingerprint">Windows Hello / Impressão Digital</button>
+              <button type="button" class="btn btn-secondary btn-sm biometric-punch-btn" data-method="fingerprint">Autenticador do dispositivo</button>
               <button type="button" class="btn btn-secondary btn-sm biometric-punch-btn" data-method="facial">Reconhecimento Facial</button>
             </div>
             <div id="attendanceBiometricPreview" style="display:none; flex-direction:column; gap:10px; margin-top:12px;">
@@ -864,9 +921,9 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
       if (statusEl) {
         if (detected.platformAuthenticator) {
           const platform = await biometricService.detectPlatform();
-          statusEl.textContent = `✓ Autenticadores disponíveis: ${platform.biometricCapabilities.join(', ') || 'Platform Authenticator'}`;
+          statusEl.textContent = `✓ Disponível: ${platform.biometricCapabilities.join(', ') || 'Autenticador local do dispositivo'}`;
         } else {
-          statusEl.textContent = '⚠ Nenhum autenticador biométrico detectado';
+          statusEl.textContent = '⚠ Nenhum autenticador local compatível detetado';
         }
       }
     } catch (err) {
@@ -916,7 +973,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
       const hasAny = employeeHasBiometric(employee, 'fingerprint') || employeeHasBiometric(employee, 'facial');
       if (hasAny && !employeeHasBiometric(employee, method)) {
         const registered = [];
-        if (employeeHasBiometric(employee, 'fingerprint')) registered.push('impressão digital');
+      if (employeeHasBiometric(employee, 'fingerprint')) registered.push('autenticador do dispositivo');
         if (employeeHasBiometric(employee, 'facial')) registered.push('reconhecimento facial');
         biometricStatusEl.textContent = `❌ Este funcionário foi cadastrado apenas com: ${registered.join(' e ')}. Use o método correto.`;
         biometricStatusEl.style.color = 'var(--color-cancelled)';
@@ -947,23 +1004,33 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
             biometricStatusEl.style.color = 'var(--color-confirmed)';
 
             // Wait for photo capture
-            const capturedImage = await new Promise((resolve, reject) => {
+            const verification = await new Promise((resolve, reject) => {
               const onCapture = async () => {
                 try {
                   const canvas = document.createElement('canvas');
-                  canvas.width = biometricVideo.videoWidth || 320;
-                  canvas.height = biometricVideo.videoHeight || 240;
+                  canvas.width = biometricVideo.videoWidth;
+                  canvas.height = biometricVideo.videoHeight;
+                  if (!canvas.width || !canvas.height) {
+                    throw new Error('A câmera ainda não disponibilizou uma imagem.');
+                  }
                   const ctx = canvas.getContext('2d');
+                  if (!ctx) throw new Error('Não foi possível preparar a imagem da câmera.');
                   ctx.drawImage(biometricVideo, 0, 0, canvas.width, canvas.height);
-                  const imageData = canvas.toDataURL('image/png');
-                  
+                  const verification = await biometricService.verifyFace(canvas, getFacialTemplate(employee));
+                  if (!verification.verified) {
+                    throw new Error('O rosto capturado não corresponde ao rosto registado.');
+                  }
+
                   stopMediaStream(biometricVideo);
                   biometricPreview.style.display = 'none';
                   capturePhotoBtn.style.display = 'none';
                   capturePhotoBtn.removeEventListener('click', onCapture);
-                  
-                  resolve(imageData);
+                  resolve(verification);
                 } catch (e) {
+                  stopMediaStream(biometricVideo);
+                  biometricPreview.style.display = 'none';
+                  capturePhotoBtn.style.display = 'none';
+                  capturePhotoBtn.removeEventListener('click', onCapture);
                   reject(e);
                 }
               };
@@ -981,7 +1048,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
             });
 
             // Register attendance with facial recognition
-            const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const now = formatAppTime(new Date());
             const data = {
               employee_id: employee.id,
               employee_name: employee.name,
@@ -992,7 +1059,7 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
               notes: 'Entrada registada por reconhecimento facial',
               biometric_method: 'facial',
               biometric_device: 'câmera',
-              biometric_template: capturedImage,
+              biometric_match_score: Number(verification.similarity.toFixed(3)),
             };
             
             store.addAttendanceRecord(data);
@@ -1015,22 +1082,22 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
         if (method === 'fingerprint') {
           fingerprintWrapper.style.display = 'block';
           fingerprintActionBtn.style.display = 'none'; // Esconder o botão, pois aguardará automaticamente
-          fingerprintText.textContent = '⏳ Aguardando impressão digital. Por favor, use o leitor...';
-          biometricStatusEl.textContent = 'Aguardando interação com o leitor biométrico...';
+          fingerprintText.textContent = 'Aguardando confirmação no autenticador do dispositivo...';
+          biometricStatusEl.textContent = 'Confirme a sua identidade no dispositivo...';
           biometricStatusEl.style.color = 'var(--color-pending)';
 
           const processFingerprint = async () => {
             try {
-              const template = await performBiometricScan('fingerprint', employee, (msg) => {
+              await performBiometricScan('fingerprint', employee, (msg) => {
                 biometricStatusEl.textContent = msg;
                 biometricStatusEl.style.color = 'var(--color-text-light)';
               });
 
-              fingerprintText.textContent = '✓ Leitura concluída com sucesso.';
-              biometricStatusEl.textContent = '✓ Entrada registada por impressão digital';
+              fingerprintText.textContent = '✓ Verificação concluída com sucesso.';
+              biometricStatusEl.textContent = '✓ Entrada registada pelo autenticador do dispositivo';
               biometricStatusEl.style.color = 'var(--color-confirmed)';
 
-              const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+              const now = formatAppTime(new Date());
               const data = {
                 employee_id: employee.id,
                 employee_name: employee.name,
@@ -1038,10 +1105,9 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
                 time_in: now,
                 time_out: '',
                 status: 'working',
-                notes: 'Ponto registado por impressão digital (WebAuthn)',
+                notes: 'Ponto registado pelo autenticador do dispositivo (WebAuthn)',
                 biometric_method: 'fingerprint',
-                biometric_device: 'leitor biométrico',
-                biometric_template: template,
+                biometric_device: 'autenticador do dispositivo',
               };
 
               store.addAttendanceRecord(data);
@@ -1054,8 +1120,8 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
                 renderHR(parentContainer);
               }, 1500);
             } catch (err) {
-              const errorMsg = err.message || 'Erro ao ler impressão digital.';
-              fingerprintText.textContent = '❌ Falha na leitura da impressão digital.';
+              const errorMsg = err.message || 'Erro ao verificar o autenticador do dispositivo.';
+              fingerprintText.textContent = '❌ Falha na verificação do autenticador.';
               biometricStatusEl.textContent = `❌ ${errorMsg}`;
               biometricStatusEl.style.color = 'var(--color-cancelled)';
               fingerprintActionBtn.style.display = 'inline-flex'; // Mostrar botão para tentar novamente
@@ -1095,6 +1161,10 @@ function openAttendanceModal(record, employee, todayDate, parentContainer) {
   document.getElementById('attForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const status = document.getElementById('attStatus').value;
+    if (!isEdit && (status === 'working' || status === 'completed')) {
+      alert('O registo de entrada ou saída exige validação biométrica.');
+      return;
+    }
     let timeIn = '';
     let timeOut = '';
 

@@ -2,7 +2,7 @@
 // Gestão Hotelar - Expenses Management Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 const CATEGORIES = [
@@ -27,8 +27,8 @@ const PAYMENT_METHODS = [
   { value: 'cheque', label: 'Cheque' },
   { value: 'orange_money', label: 'Orange Money' },
   { value: 'teletacu', label: 'Teletacu' },
-  { value: 'mbway', label: 'MBWay' },
-  { value: 'pix', label: 'PIX' },
+  { value: 'mbway', label: 'Carteira móvel' },
+  { value: 'pix', label: 'Pagamento por QR' },
   { value: 'internacional', label: 'Pagamento Internacional' },
 ];
 
@@ -36,7 +36,7 @@ const PAYMENT_METHODS = [
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function getCategoryLabel(value) {

@@ -1,33 +1,31 @@
 // ============================================================
-// Biometric Service - WebAuthn & Platform Authenticator Integration
+// Biometric Service - Local face matching and WebAuthn integration
 // ============================================================
-// Provides robust communication with platform biometric devices:
-// Windows Hello, Touch ID, fingerprint readers, etc.
 
 class BiometricService {
   constructor() {
     this.supported = false;
     this.platformAuthenticatorAvailable = false;
     this.detectedAuthenticators = [];
+    this.faceModelPromise = null;
     this.init();
   }
 
   async init() {
-    // Check WebAuthn support
     if (window.PublicKeyCredential && navigator.credentials) {
       this.supported = true;
       try {
-        this.platformAuthenticatorAvailable = 
-          await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      } catch (e) {
-        console.warn('Error checking platform authenticator availability:', e);
+        this.platformAuthenticatorAvailable =
+          await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      } catch (err) {
+        console.warn('Erro ao verificar o autenticador local:', err);
       }
     }
   }
 
   /**
-   * Detect available authenticator types on the device
-   * @returns {Promise<Object>} Object with boolean flags for detected types
+   * Detect whether the device exposes a local user-verifying authenticator.
+   * WebAuthn does not reveal whether the user verified with a face, fingerprint, or PIN.
    */
   async detectAuthenticators() {
     const detected = {
@@ -45,63 +43,30 @@ class BiometricService {
     }
 
     try {
-      detected.platformAuthenticator = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      detected.platformAuthenticator =
+        await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
       detected.userVerifiable = detected.platformAuthenticator;
-
-      // Detect Windows Hello (Windows only)
-      if (this.isWindows()) {
-        detected.windowsHello = detected.platformAuthenticator;
-        // Windows Hello supports both facial and fingerprint
-        detected.windowsHelloFacial = detected.windowsHello;
-        detected.windowsHelloFingerprint = detected.windowsHello;
-      }
-
-      // Detect Touch ID (macOS/iOS)
-      if (this.isMacOS() || this.isIOS()) {
-        detected.touchId = detected.platformAuthenticator;
-      }
-
-      // Generic fingerprint support
-      if (detected.platformAuthenticator) {
-        detected.fingerprint = true;
-      }
-
+      this.platformAuthenticatorAvailable = detected.platformAuthenticator;
       this.detectedAuthenticators = detected;
     } catch (err) {
-      console.error('Error detecting authenticators:', err);
+      console.error('Erro ao detetar o autenticador local:', err);
     }
 
     return detected;
   }
 
   /**
-   * Get a human-readable description of available biometric methods
-   * @returns {Promise<string>} Description of available methods
+   * Return a description without guessing the authenticator's verification method.
    */
   async getAvailableBiometricMethods() {
     const detected = await this.detectAuthenticators();
-    const methods = [];
-
-    if (detected.windowsHelloFacial) {
-      methods.push('Windows Hello (Reconhecimento Facial)');
-    }
-    if (detected.windowsHelloFingerprint) {
-      methods.push('Windows Hello (Impressão Digital)');
-    }
-    if (detected.touchId) {
-      methods.push('Touch ID');
-    }
-    if (detected.fingerprint && !detected.windowsHello && !detected.touchId) {
-      methods.push('Leitor Biométrico');
-    }
-
-    return methods.length > 0 
-      ? methods.join(', ')
-      : 'Nenhum autenticador biométrico detectado';
+    return detected.platformAuthenticator
+      ? 'Autenticadores locais e externos compatíveis com este dispositivo'
+      : 'Nenhum autenticador compatível detetado';
   }
 
   /**
-   * Register a new credential with the platform authenticator
+   * Register a credential with the device's platform authenticator.
    * @param {Object} options - Registration options
    * @param {string} options.username - Username/email for the credential
    * @param {string} options.displayName - Display name for the user
@@ -118,12 +83,11 @@ class BiometricService {
     } = options;
 
     if (!this.supported) {
-      onStatus('WebAuthn não é suportado neste navegador');
-      return null;
+      throw new Error('Este navegador não suporta autenticação do dispositivo.');
     }
 
     try {
-      onStatus('Preparando autenticador biométrico...');
+      onStatus('A preparar o autenticador do dispositivo...');
 
       const challenge = crypto.getRandomValues(new Uint8Array(32));
       const userId = userHandle 
@@ -133,7 +97,8 @@ class BiometricService {
       const publicKeyOptions = {
         challenge,
         rp: {
-          name: 'Gestão Hotelar'
+          name: 'Gestão Hotelar',
+          id: this.getRpId()
         },
         user: {
           id: userId,
@@ -145,7 +110,7 @@ class BiometricService {
           { type: 'public-key', alg: -257 } // RS256
         ],
         authenticatorSelection: {
-          userVerification: 'discouraged',
+          userVerification: 'required',
           residentKey: 'discouraged'
         },
         timeout: 60000,
@@ -155,7 +120,7 @@ class BiometricService {
         }
       };
 
-      onStatus('Aguardando interação com o autenticador biométrico...');
+      onStatus('Confirme a sua identidade no dispositivo...');
       const credential = await navigator.credentials.create({
         publicKey: publicKeyOptions
       });
@@ -168,23 +133,20 @@ class BiometricService {
       onStatus('Credencial registada com sucesso!');
 
       return {
-        credentialId: this.bufferToBase64(credential.id),
-        publicKeyBase64: this.bufferToBase64(credential.response.getPublicKey()),
-        attestationObject: this.bufferToBase64(credential.response.attestationObject),
-        clientDataJSON: this.bufferToBase64(credential.response.clientDataJSON),
+        credentialId: this.bufferToBase64(credential.rawId),
         registeredAt: new Date().toISOString(),
         transports: credential.response.getTransports ? credential.response.getTransports() : []
       };
     } catch (err) {
       const message = this.parseWebAuthnError(err);
-      onStatus(`Erro no registro: ${message}`);
-      console.error('WebAuthn registration error:', err);
-      return null;
+      onStatus(`Erro no registo: ${message}`);
+      console.error('Erro no registo WebAuthn:', err);
+      throw err;
     }
   }
 
   /**
-   * Verify a credential with the platform authenticator
+   * Verify a specific credential with required user verification.
    * @param {Object} options - Verification options
    * @param {string} options.credentialId - The credential ID (base64)
    * @param {Function} options.onStatus - Status callback function
@@ -197,29 +159,32 @@ class BiometricService {
     } = options;
 
     if (!this.supported) {
-      onStatus('WebAuthn não é suportado neste navegador');
-      return null;
+      throw new Error('Este navegador não suporta autenticação do dispositivo.');
+    }
+    if (!credentialId) {
+      throw new Error('Este utilizador não tem um autenticador do dispositivo registado.');
     }
 
     try {
-      onStatus('Preparando verificação biométrica...');
+      onStatus('A preparar a verificação no dispositivo...');
 
       const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const allowCredentials = credentialId ? [
+      const allowCredentials = [
         {
           type: 'public-key',
           id: this.base64ToBuffer(credentialId)
         }
-      ] : [];
+      ];
 
       const publicKeyOptions = {
         challenge,
         allowCredentials,
+        rpId: this.getRpId(),
         timeout: 60000,
-        userVerification: 'preferred'
+        userVerification: 'required'
       };
 
-      onStatus('Aguardando verificação biométrica...');
+      onStatus('Confirme a sua identidade no dispositivo...');
       const assertion = await navigator.credentials.get({
         publicKey: publicKeyOptions
       });
@@ -232,7 +197,7 @@ class BiometricService {
       onStatus('Verificação bem-sucedida!');
 
       return {
-        credentialId: this.bufferToBase64(assertion.id),
+        credentialId: this.bufferToBase64(assertion.rawId),
         clientDataJSON: this.bufferToBase64(assertion.response.clientDataJSON),
         authenticatorData: this.bufferToBase64(assertion.response.authenticatorData),
         signature: this.bufferToBase64(assertion.response.signature),
@@ -244,9 +209,116 @@ class BiometricService {
     } catch (err) {
       const message = this.parseWebAuthnError(err);
       onStatus(`Erro na verificação: ${message}`);
-      console.error('WebAuthn assertion error:', err);
-      return null;
+      console.error('Erro na verificação WebAuthn:', err);
+      throw err;
     }
+  }
+
+  async loadFaceModel() {
+    if (!this.faceModelPromise) {
+      this.faceModelPromise = this.createFaceModel().catch((err) => {
+        this.faceModelPromise = null;
+        throw err;
+      });
+    }
+    return this.faceModelPromise;
+  }
+
+  async createFaceModel() {
+    if (!window.Human || !window.Human.Human) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/vendor/human/dist/human.js';
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Não foi possível carregar o modelo facial local.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    const Human = window.Human && window.Human.Human;
+    if (!Human) {
+      throw new Error('A biblioteca de reconhecimento facial não foi carregada.');
+    }
+
+    const human = new Human({
+      modelBasePath: '/vendor/human/models/',
+      face: {
+        enabled: true,
+        detector: { enabled: true, maxDetected: 2 },
+        mesh: { enabled: false },
+        attention: { enabled: false },
+        iris: { enabled: false },
+        description: { enabled: true },
+        emotion: { enabled: false },
+        antispoof: { enabled: false },
+        liveness: { enabled: false },
+        gear: { enabled: false }
+      },
+      body: { enabled: false },
+      hand: { enabled: false },
+      object: { enabled: false },
+      gesture: { enabled: false }
+    });
+
+    await human.load();
+    await human.warmup();
+    return human;
+  }
+
+  async extractFaceDescriptor(input) {
+    const human = await this.loadFaceModel();
+    const result = await human.detect(input);
+    if (result.face.length !== 1) {
+      throw new Error(result.face.length === 0
+        ? 'Não foi detetado um rosto. Ajuste a iluminação e tente novamente.'
+        : 'Foi detetado mais de um rosto. Deixe apenas uma pessoa na imagem.');
+    }
+
+    const descriptor = result.face[0].embedding;
+    if (!Array.isArray(descriptor) || descriptor.length === 0 ||
+      !descriptor.every(value => Number.isFinite(value))) {
+      throw new Error('Não foi possível extrair um modelo facial válido.');
+    }
+    return descriptor;
+  }
+
+  async verifyFace(input, registeredTemplate) {
+    if (!registeredTemplate) {
+      throw new Error('Este funcionário não tem um rosto registado.');
+    }
+
+    let registeredDescriptor;
+    if (registeredTemplate.startsWith('data:image/')) {
+      const image = new Image();
+      image.src = registeredTemplate;
+      await image.decode();
+      registeredDescriptor = await this.extractFaceDescriptor(image);
+    } else {
+      try {
+        registeredDescriptor = JSON.parse(registeredTemplate);
+      } catch {
+        throw new Error('O modelo facial registado está inválido. Registe o rosto novamente.');
+      }
+      if (!Array.isArray(registeredDescriptor) || registeredDescriptor.length === 0 ||
+        !registeredDescriptor.every(value => Number.isFinite(value))) {
+        throw new Error('O modelo facial registado está inválido. Registe o rosto novamente.');
+      }
+    }
+
+    const capturedDescriptor = await this.extractFaceDescriptor(input);
+    if (capturedDescriptor.length !== registeredDescriptor.length) {
+      throw new Error('O modelo facial não é compatível com o modelo registado.');
+    }
+
+    const human = await this.loadFaceModel();
+    const similarity = human.match.similarity(registeredDescriptor, capturedDescriptor);
+    const threshold = 0.58;
+    return {
+      verified: Number.isFinite(similarity) && similarity >= threshold,
+      similarity,
+      threshold
+    };
   }
 
   /**
@@ -266,24 +338,16 @@ class BiometricService {
     // Detect OS
     if (ua.includes('Windows')) {
       platform.os = 'Windows';
-      if (this.platformAuthenticatorAvailable) {
-        platform.biometricCapabilities.push('Windows Hello Facial', 'Windows Hello Fingerprint', 'Windows Hello PIN');
-      }
     } else if (ua.includes('Mac')) {
       platform.os = 'macOS';
-      if (this.platformAuthenticatorAvailable) {
-        platform.biometricCapabilities.push('Touch ID', 'Face ID');
-      }
     } else if (ua.includes('iPhone') || ua.includes('iPad')) {
       platform.os = 'iOS';
-      if (this.platformAuthenticatorAvailable) {
-        platform.biometricCapabilities.push('Face ID', 'Touch ID');
-      }
     } else if (ua.includes('Android')) {
       platform.os = 'Android';
-      if (this.platformAuthenticatorAvailable) {
-        platform.biometricCapabilities.push('Fingerprint', 'Face Unlock');
-      }
+    }
+
+    if (this.platformAuthenticatorAvailable) {
+      platform.biometricCapabilities.push('Autenticador local do dispositivo');
     }
 
     // Detect browser
@@ -329,9 +393,13 @@ class BiometricService {
     // Return the RP ID (Relying Party) - typically the domain
     // For localhost/development, use the full domain
     const host = window.location.hostname;
-    return host === 'localhost' || host === '127.0.0.1' 
-      ? host 
-      : host.split('.').slice(-2).join('.');
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return host;
+    }
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+      return host;
+    }
+    return host;
   }
 
   bufferToBase64(buffer) {

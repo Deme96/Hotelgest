@@ -12,6 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@vladmandic/human": "3.3.6",
     "dotenv": "^18.0.10",
     "express": "^5.2.1"
   }
