@@ -14,7 +14,18 @@ export function renderTopbar(container) {
         <button id="mobileMenuBtn" class="topbar-menu-btn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
-        <span class="topbar-mobile-logo">${systemName}</span>
+        <span class="topbar-hotel-logo" aria-label="Gestão Hotelar">
+          <svg width="34" height="34" viewBox="0 0 48 48" fill="none" role="img" aria-label="Hotel">
+            <rect x="10" y="8" width="28" height="32" rx="3" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="2"/>
+            <path d="M14 40V16h20v24M24 40v-8h6v8" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M8 16l16-10 16 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="17" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+            <rect x="26" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+            <rect x="17" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+            <rect x="26" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+          </svg>
+          <span class="topbar-mobile-logo">${systemName}</span>
+        </span>
       </div>
 
       <!-- Left: Empty space -->

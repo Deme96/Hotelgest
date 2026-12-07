@@ -23,15 +23,21 @@ import { t } from '../i18n.js';
 export function renderClientPage(container) {
   const roomTypes = store.getActiveRoomTypes();
   const types = [...new Set(roomTypes.map(r => r.accommodation_type))];
-  const currentLogo = store.getSetting('systemLogo', '🏨');
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
   const lang = store.getLanguage();
   const currency = store.getCurrency();
   const isDark = store.getTheme() === 'dark';
 
-  const logoHtml = currentLogo.startsWith('data:image')
-    ? `<img src="${currentLogo}" style="max-width:64px; max-height:64px; border-radius:6px; display:inline-block; vertical-align:middle; margin-right:12px; object-fit:contain;">`
-    : `<div class="logo-icon" style="display:inline-block; vertical-align:middle; margin-right:12px;">${currentLogo}</div>`;
+  const logoHtml = `
+    <svg class="hotel-header-logo" width="44" height="44" viewBox="0 0 48 48" fill="none" role="img" aria-label="Hotel" style="margin-right:12px;">
+      <rect x="10" y="8" width="28" height="32" rx="3" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="2"/>
+      <path d="M14 40V16h20v24M24 40v-8h6v8" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M8 16l16-10 16 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="17" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="26" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="17" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="26" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+    </svg>`;
 
   const newsList = store.getNews().filter(n => n.status === 'published').sort((a, b) => new Date(b.date) - new Date(a.date));
   const faqsList = store.getFaqs().filter(f => f.status === 'published');

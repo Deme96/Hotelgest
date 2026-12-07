@@ -124,17 +124,22 @@ export function renderSidebar(container, activePage) {
     }
   }
 
-  const currentLogo = store.getSetting('systemLogo', '🏨');
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
-  
-  const logoHtml = currentLogo.startsWith('data:image') 
-    ? '<img src="' + currentLogo + '" style="max-width:40px; max-height:40px; border-radius:6px; object-fit:contain;">' 
-    : '<div class="logo-icon">' + currentLogo + '</div>';
+  const hotelLogoSvg =
+    '<svg class="hotel-header-logo" width="36" height="36" viewBox="0 0 48 48" fill="none" role="img" aria-label="Hotel">' +
+      '<rect x="10" y="8" width="28" height="32" rx="3" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="2"/>' +
+      '<path d="M14 40V16h20v24M24 40v-8h6v8" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M8 16l16-10 16 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect x="17" y="19" width="5" height="5" rx="1" fill="currentColor"/>' +
+      '<rect x="26" y="19" width="5" height="5" rx="1" fill="currentColor"/>' +
+      '<rect x="17" y="28" width="5" height="5" rx="1" fill="currentColor"/>' +
+      '<rect x="26" y="28" width="5" height="5" rx="1" fill="currentColor"/>' +
+    '</svg>';
 
   container.innerHTML = 
     '<div class="sidebar-header">' +
       '<div class="sidebar-logo">' +
-        logoHtml +
+        hotelLogoSvg +
         '<span>' + systemName + '</span>' +
       '</div>' +
       '<button class="sidebar-toggle" id="sidebarToggle" title="Recolher menu">' +

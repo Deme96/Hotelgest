@@ -28,11 +28,17 @@ function getHash() {
 }
 
 function renderLogin() {
-  const currentLogo = store.getSetting('systemLogo', '🏨');
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
-  const logoHtml = currentLogo.startsWith('data:image')
-    ? `<img src="${currentLogo}" style="max-width:96px; max-height:96px; border-radius:12px; margin:0 auto 16px; display:block; object-fit:contain;">`
-    : `<div class="logo-icon">${currentLogo}</div>`;
+  const logoHtml = `
+    <svg class="hotel-header-logo" width="72" height="72" viewBox="0 0 48 48" fill="none" role="img" aria-label="Hotel" style="margin:0 auto 16px;">
+      <rect x="10" y="8" width="28" height="32" rx="3" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="2"/>
+      <path d="M14 40V16h20v24M24 40v-8h6v8" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M8 16l16-10 16 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="17" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="26" y="19" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="17" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+      <rect x="26" y="28" width="5" height="5" rx="1" fill="currentColor"/>
+    </svg>`;
 
   app.innerHTML = `
     <div class="login-page">
@@ -85,7 +91,6 @@ function canAccessAdminPage(page) {
 }
 
 function renderAdminPage(page) {
-  const currentLogo = store.getSetting('systemLogo', '🏨');
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
 
   app.innerHTML = `
