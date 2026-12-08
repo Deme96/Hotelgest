@@ -18,6 +18,7 @@ import { renderAccounting } from './pages/accounting.js?v=1781532428963';
 import { renderMaintenance } from './pages/maintenance.js?v=1781532428963';
 import { renderMeetings } from './pages/meetings.js?v=1781532428963';
 import { renderConferences } from './pages/conferences.js?v=1781532428963';
+import { renderPoolAccess } from './pages/pool-access.js?v=1781532428963';
 import { t } from './i18n.js?v=1781532428963';
 import './notifications.js?v=1781532428963';
 
@@ -173,7 +174,9 @@ function renderAdminPage(page) {
 function route() {
   const hash = getHash();
 
-  if (hash === '/' || hash === '') {
+  if (hash.startsWith('/pool/access')) {
+    renderPoolAccess(app);
+  } else if (hash === '/' || hash === '') {
     renderClientPage(app);
   } else if (hash.startsWith('/admin')) {
     if (!store.isAuthenticated()) {

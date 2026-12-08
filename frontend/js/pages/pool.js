@@ -176,7 +176,8 @@ function printPoolTicket(invoiceId) {
   const invoice = store.getPoolInvoiceById(invoiceId);
   if (!invoice) return;
 
-  const qrData = `Piscina|${invoice.id}|${invoice.guest_name}|${invoice.date}|${invoice.total}`;
+  const appUrl = `${window.location.origin}${window.location.pathname}#/pool/access?id=${encodeURIComponent(invoice.id)}`;
+  const qrData = appUrl;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}`;
   const systemLogo = store.getSetting('systemLogo', '🏨');
   const logoHtml = systemLogo.startsWith('data:image') 
