@@ -191,6 +191,10 @@ function printPoolTicket(invoiceId) {
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { font-family: Arial, sans-serif; background: #fff; }
+          .print-actions { position: fixed; top: 10px; right: 10px; z-index: 10; display: flex; gap: 8px; }
+          .print-actions button { border: 0; border-radius: 6px; padding: 10px 14px; cursor: pointer; font-weight: 700; }
+          .print-btn { background: #0f4c81; color: #fff; }
+          .close-btn { background: #e8edf2; color: #263746; }
           @page { size: 240mm 40mm; margin: 3mm; }
           .page { width: 234mm; height: 34mm; display: flex; align-items: center; justify-content: center; }
           .wristband {
@@ -221,10 +225,15 @@ function printPoolTicket(invoiceId) {
           @media print {
             body { margin: 0; padding: 0; }
             .page { width: 234mm; height: 34mm; page-break-after: always; }
+            .print-actions { display: none !important; }
           }
         </style>
       </head>
       <body>
+        <div class="print-actions">
+          <button type="button" class="print-btn" onclick="window.print()">Imprimir</button>
+          <button type="button" class="close-btn" onclick="window.close()">Fechar</button>
+        </div>
         <div class="page">
           <div class="wristband">
             <div class="content">
@@ -251,10 +260,6 @@ function printPoolTicket(invoiceId) {
   `);
   printWindow.document.close();
   printWindow.focus();
-  setTimeout(() => {
-    printWindow.print();
-    printWindow.close();
-  }, 250);
 }
 
 function renderPoolRow(invoice) {
