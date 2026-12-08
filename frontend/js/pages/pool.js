@@ -172,11 +172,35 @@ export function renderPool(container) {
   });
 }
 
-function printPoolTicket(invoiceId) {
+async function printPoolTicket(invoiceId) {
   const invoice = store.getPoolInvoiceById(invoiceId);
   if (!invoice) return;
 
-  const appUrl = `${window.location.origin}${window.location.pathname}#/pool/access?id=${encodeURIComponent(invoice.id)}`;
+  let appOrigin = window.location.origin;
+  const hostname = window.location.hostname;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') {
+    try {
+      const networkResponse = await fetch('/api/network-address');
+      if (networkResponse.ok) {
+        const network = await networkResponse.json();
+        if (network.address) appOrigin = `http://${network.address}:${network.port}`;
+      }
+    } catch {}
+  }
+
+  const fallbackParams = new URLSearchParams({
+    id: invoice.id,
+    guest: invoice.guest_name || '',
+    service: invoice.service_type || '',
+    date: invoice.date || '',
+    in: invoice.time_in || '',
+    out: invoice.time_out || '',
+    status: invoice.status || '',
+    total: String(invoice.total || 0),
+    quantity: String(invoice.quantity || 1),
+  });
+  if (invoice.notes) fallbackParams.set('notes', invoice.notes);
+  const appUrl = `${appOrigin}${window.location.pathname}#/pool/access?${fallbackParams.toString()}`;
   const qrData = appUrl;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}`;
   const systemLogo = store.getSetting('systemLogo', '🏨');

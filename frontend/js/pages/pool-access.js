@@ -15,17 +15,38 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
-export function renderPoolAccess(container) {
+export async function renderPoolAccess(container) {
   const hash = window.location.hash;
   const queryIndex = hash.indexOf('?');
   const params = new URLSearchParams(queryIndex >= 0 ? hash.slice(queryIndex + 1) : '');
   const invoiceId = params.get('id');
-  const invoice = invoiceId ? store.getPoolInvoiceById(invoiceId) : null;
+  const fallbackInvoice = invoiceId ? {
+    id: invoiceId,
+    guest_name: params.get('guest') || '',
+    service_type: params.get('service') || '',
+    date: params.get('date') || '',
+    time_in: params.get('in') || '',
+    time_out: params.get('out') || '',
+    status: params.get('status') || 'pending',
+    total: parseFloat(params.get('total') || '0'),
+    quantity: parseInt(params.get('quantity') || '1', 10),
+    notes: params.get('notes') || '',
+  } : null;
+  let invoice = invoiceId ? (store.getPoolInvoiceById(invoiceId) || fallbackInvoice) : null;
   const systemName = store.getSetting('systemName', 'Gestao Hotelar');
   const systemLogo = store.getSetting('systemLogo', '🏨');
   const logoHtml = systemLogo.startsWith('data:image')
     ? `<img src="${escapeHtml(systemLogo)}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border-radius:12px;">`
     : `<div style="font-size:56px;line-height:72px;text-align:center;">${escapeHtml(systemLogo)}</div>`;
+
+  if (invoiceId) {
+    try {
+      const response = await fetch(`/api/pool-invoices/${encodeURIComponent(invoiceId)}`);
+      if (response.ok) {
+        invoice = await response.json();
+      }
+    } catch {}
+  }
 
   if (!invoice) {
     container.innerHTML = `

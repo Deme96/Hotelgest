@@ -866,7 +866,7 @@ class Store {
         // ignore invalid localStorage entries
       }
     }
-
+    this.syncPoolInvoicesToBackend();
   }
 
   _initializeIfNeeded() {
@@ -1265,6 +1265,18 @@ class Store {
   _saveCollection(key, data) {
     if (this._cache) this._cache[key] = data;
     localStorage.setItem(key, JSON.stringify(data));
+    if (key === STORAGE_KEYS.poolInvoices) {
+      this.syncPoolInvoicesToBackend(data);
+    }
+  }
+
+  syncPoolInvoicesToBackend(invoices = null) {
+    const data = invoices || this._getCollection(STORAGE_KEYS.poolInvoices);
+    fetch('/api/pool-invoices/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invoices: data }),
+    }).catch(() => {});
   }
 
   // ---- Room Types ----

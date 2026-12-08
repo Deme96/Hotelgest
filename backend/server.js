@@ -3,6 +3,7 @@ require('dotenv').config();
 ﻿const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const app = express();
 const port = process.env.PORT || 8081;
 const humanPackagePath = path.join(__dirname, '../node_modules/@vladmandic/human');
@@ -13,6 +14,30 @@ const {
 } = require('./reservation-email');
 
 app.use(express.json());
+
+const poolInvoicesPath = path.join(__dirname, '../db/pool-invoices.json');
+
+function readPoolInvoices() {
+  try {
+    return JSON.parse(fs.readFileSync(poolInvoicesPath, 'utf8')) || [];
+  } catch {
+    return [];
+  }
+}
+
+function writePoolInvoices(invoices) {
+  fs.mkdirSync(path.dirname(poolInvoicesPath), { recursive: true });
+  fs.writeFileSync(poolInvoicesPath, JSON.stringify(invoices, null, 2), 'utf8');
+}
+
+function getLanAddress() {
+  for (const addresses of Object.values(os.networkInterfaces())) {
+    for (const address of addresses || []) {
+      if (address.family === 'IPv4' && !address.internal) return address.address;
+    }
+  }
+  return null;
+}
 
 app.use('/vendor/human/dist', express.static(path.join(humanPackagePath, 'dist'), {
   fallthrough: false,
@@ -49,6 +74,46 @@ app.use((req, res, next) => {
 // API endpoints
 app.post('/api/logout', (req, res) => {
   return res.status(200).json({ message: 'Logout realizado com sucesso' });
+});
+
+app.get('/api/network-address', (req, res) => {
+  res.status(200).json({
+    address: getLanAddress(),
+    port,
+  });
+});
+
+app.post('/api/pool-invoices/sync', (req, res) => {
+  if (!Array.isArray(req.body?.invoices)) {
+    return res.status(400).json({ error: 'Lista de faturas invalida' });
+  }
+  writePoolInvoices(req.body.invoices);
+  return res.status(200).json({ synced: req.body.invoices.length });
+});
+
+app.post('/api/pool-invoices', (req, res) => {
+  if (!req.body?.id) {
+    return res.status(400).json({ error: 'ID da fatura invalido' });
+  }
+  const invoices = readPoolInvoices();
+  const index = invoices.findIndex(invoice => invoice.id === req.body.id);
+  if (index >= 0) invoices[index] = req.body;
+  else invoices.push(req.body);
+  writePoolInvoices(invoices);
+  return res.status(200).json(req.body);
+});
+
+app.get('/api/pool-invoices/:id', (req, res) => {
+  const invoice = readPoolInvoices().find(item => item.id === req.params.id);
+  if (!invoice) return res.status(404).json({ error: 'Pulseira nao encontrada' });
+  return res.status(200).json(invoice);
+});
+
+app.delete('/api/pool-invoices/:id', (req, res) => {
+  const invoices = readPoolInvoices();
+  const nextInvoices = invoices.filter(invoice => invoice.id !== req.params.id);
+  writePoolInvoices(nextInvoices);
+  return res.status(200).json({ deleted: true });
 });
 
 app.post('/api/reservation-confirmation', async (req, res) => {

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "mqje88w6pvudpk0ix",
+    "guest_name": "Carlos Silva",
+    "service_type": "daily_access",
+    "date": "2026-06-08",
+    "time_in": "09:00",
+    "time_out": "17:00",
+    "quantity": 2,
+    "unit_price": 50,
+    "total": 100,
+    "status": "paid",
+    "notes": "Acesso para casal"
+  },
+  {
+    "id": "mqje88w6jw8onwl86",
+    "guest_name": "Ana Pereira",
+    "service_type": "weekly_package",
+    "date": "2026-06-05",
+    "time_in": "08:00",
+    "time_out": "",
+    "quantity": 1,
+    "unit_price": 250,
+    "total": 250,
+    "status": "paid",
+    "notes": "Pacote semanal com toalha inclusa"
+  },
+  {
+    "id": "mqje88w626q3mm6dn",
+    "guest_name": "Família Santos",
+    "service_type": "daily_access",
+    "date": "2026-06-09",
+    "time_in": "10:00",
+    "time_out": "",
+    "quantity": 4,
+    "unit_price": 50,
+    "total": 200,
+    "status": "pending",
+    "notes": "Família com 2 crianças"
+  },
+  {
+    "id": "mqje88w609enumzwx",
+    "guest_name": "Miguel Costa",
+    "service_type": "towel_rental",
+    "date": "2026-06-09",
+    "time_in": "11:00",
+    "time_out": "15:00",
+    "quantity": 3,
+    "unit_price": 15,
+    "total": 45,
+    "status": "paid",
+    "notes": ""
+  },
+  {
+    "id": "mqje88w6hw5auwaez",
+    "guest_name": "Juliana Almeida",
+    "service_type": "swimming_lesson",
+    "date": "2026-06-10",
+    "time_in": "07:00",
+    "time_out": "08:00",
+    "quantity": 1,
+    "unit_price": 80,
+    "total": 80,
+    "status": "paid",
+    "notes": "Aula particular com instrutor"
+  },
+  {
+    "id": "mqje88w6eu4ue702f",
+    "guest_name": "Pedro Ferreira",
+    "service_type": "daily_access",
+    "date": "2026-06-07",
+    "time_in": "14:00",
+    "time_out": "18:00",
+    "quantity": 1,
+    "unit_price": 50,
+    "total": 50,
+    "status": "paid",
+    "notes": "Cancelado por mau tempo"
+  }
+]
