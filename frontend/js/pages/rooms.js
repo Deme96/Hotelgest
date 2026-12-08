@@ -2,7 +2,7 @@
 // Gestão Hotelar - Rooms Management Page
 // ============================================================
 
-import { store , formatCurrency } from '../store.js';
+import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
 
 const ACCOMMODATION_TYPES = [
@@ -21,6 +21,67 @@ const ACCOMMODATION_TYPES = [
 
 let editingRoom = null;
 let imagePreviewUrl = null;
+let roomsStatusTimer = null;
+
+function getRoomAvailability(room) {
+  const today = new Date();
+  const todayIso = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  const reservations = store.getReservations().filter(r =>
+    r.room_type_id === room.id &&
+    r.status !== 'cancelled' &&
+    r.status !== 'checked_out'
+  );
+
+  const occupied = reservations.filter(r =>
+    r.status === 'checked_in' &&
+    r.check_in <= todayIso &&
+    todayIso < r.check_out
+  );
+
+  if (occupied.length > 0) {
+    const occupiedUnits = Math.min(occupied.length, room.total_rooms);
+    return {
+      label: occupiedUnits >= room.total_rooms ? 'Ocupado agora' : `Ocupado agora · ${occupiedUnits}/${room.total_rooms}`,
+      detail: occupied
+        .slice(0, 2)
+        .map(r => `${r.guest_name} · até ${formatDateShort(r.check_out)}`)
+        .join('<br>'),
+      color: '#C0392B',
+      background: '#FDECEC',
+    };
+  }
+
+  const reserved = reservations
+    .filter(r => r.status !== 'checked_in' && r.check_in > todayIso && r.check_out > todayIso)
+    .sort((a, b) => a.check_in.localeCompare(b.check_in));
+
+  if (reserved.length > 0) {
+    const next = reserved[0];
+    return {
+      label: 'Reservado',
+      detail: `Ocupação prevista: ${formatDateShort(next.check_in)} · ${next.guest_name}`,
+      color: '#B7791F',
+      background: '#FFF7DF',
+    };
+  }
+
+  return {
+    label: 'Livre para reserva ou ocupação',
+    detail: `${room.total_rooms} unidade${room.total_rooms > 1 ? 's' : ''} disponível${room.total_rooms > 1 ? 's' : ''}`,
+    color: '#16833D',
+    background: '#ECF8F0',
+  };
+}
+
+function formatDateShort(dateStr) {
+  const date = new Date(dateStr + 'T12:00:00');
+  return formatAppDate(date, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
 
 export function renderRooms(container) {
   const rooms = store.getRoomTypes();
@@ -68,10 +129,21 @@ export function renderRooms(container) {
   document.getElementById('roomModal').addEventListener('click', (e) => {
     if (e.target.id === 'roomModal') closeRoomModal();
   });
+
+  if (roomsStatusTimer) clearInterval(roomsStatusTimer);
+  roomsStatusTimer = setInterval(() => {
+    if (container.isConnected) {
+      renderRooms(container);
+    } else {
+      clearInterval(roomsStatusTimer);
+      roomsStatusTimer = null;
+    }
+  }, 60000);
 }
 
 function renderRoomCard(room) {
   const typeLbl = ACCOMMODATION_TYPES.find(t => t.value === room.accommodation_type)?.label || room.accommodation_type;
+  const availability = getRoomAvailability(room);
   return `
     <div class="admin-room-card">
       <div class="admin-room-card-image">
@@ -95,6 +167,13 @@ function renderRoomCard(room) {
         </div>
         <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--color-navy);">
           ${formatCurrency(room.price_per_night)} <small style="font-family:var(--font-body);font-size:12px;font-weight:400;color:var(--color-text-light);">/noite</small>
+        </div>
+        <div class="room-live-status" style="margin-top:12px;padding:10px 12px;border-radius:8px;border-left:4px solid ${availability.color};background:${availability.background};">
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:${availability.color};">
+            <span style="width:8px;height:8px;border-radius:50%;background:${availability.color};box-shadow:0 0 0 3px ${availability.background};"></span>
+            ${availability.label}
+          </div>
+          ${availability.detail ? `<div style="margin-top:4px;font-size:12px;color:var(--color-text-light);">${availability.detail}</div>` : ''}
         </div>
         <div class="admin-room-card-actions">
           <button class="btn btn-outline btn-sm edit-room-btn" data-id="${room.id}">

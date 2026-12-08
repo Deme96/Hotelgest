@@ -183,7 +183,7 @@ function printPoolTicket(invoiceId) {
     ? `<img src="${systemLogo}" alt="Logo" style="width:70px; height:70px; border-radius:12px; object-fit:contain;" />`
     : `<div style="width:70px; height:70px; font-size:48px; display:flex; align-items:center; justify-content:center;">${systemLogo}</div>`;
 
-  const printWindow = window.open('', '_blank', 'width=1050,height=300');
+  const printWindow = window.open('', '_blank', 'width=900,height=260');
   printWindow.document.write(`
     <html>
       <head>
@@ -191,51 +191,36 @@ function printPoolTicket(invoiceId) {
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { font-family: Arial, sans-serif; background: #fff; }
-          .page { width: 1000px; height: 200px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+          @page { size: 240mm 40mm; margin: 3mm; }
+          .page { width: 234mm; height: 34mm; display: flex; align-items: center; justify-content: center; }
           .wristband {
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, #0f4c81 0%, #0f4c81 22%, #fff 22%, #fff 78%, #0f4c81 78%, #0f4c81 100%);
-            border-radius: 100px;
-            display: grid;
-            grid-template-columns: auto 1fr auto;
-            gap: 20px;
+            width: 234mm;
+            height: 34mm;
+            background: #fff;
+            border: 1.5mm solid #0f4c81;
+            border-radius: 17mm;
+            display: flex;
             align-items: center;
-            padding: 15px 25px;
-            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
-            border: 2px solid #0a3558;
+            padding: 3mm 8mm;
             position: relative;
             overflow: hidden;
           }
-          .wristband::before,
-          .wristband::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            width: 100px;
-            height: 100%;
-            background: repeating-linear-gradient(
-              45deg,
-              #d4d4d4,
-              #d4d4d4 10px,
-              #ffffff 10px,
-              #ffffff 20px
-            );
-            border: 1px solid #999;
-          }
-          .wristband::before { left: -60px; }
-          .wristband::after { right: -60px; }
-          .content { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; width: 100%; height: 100%; }
-          .logo-section { display: flex; align-items: center; justify-content: center; }
+          .wristband::before { content: ''; position: absolute; left: 0; top: 0; width: 28mm; height: 100%; background: #0f4c81; }
+          .wristband::after { content: ''; position: absolute; right: 0; top: 0; width: 28mm; height: 100%; background: #0f4c81; }
+          .content { position: relative; z-index: 1; display: grid; grid-template-columns: 24mm 1fr 30mm; gap: 5mm; align-items: center; width: 100%; }
+          .logo-section { display: flex; align-items: center; justify-content: center; color: #fff; }
+          .logo-section img { width: 18mm !important; height: 18mm !important; border-radius: 5mm !important; background: #fff; }
           .qr-section { display: flex; align-items: center; justify-content: center; }
-          .qr-section img { width: 140px; height: 140px; border-radius: 10px; background: #fff; padding: 3px; }
-          .info-section { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-          .company { font-size: 20px; font-weight: bold; color: #0f4c81; letter-spacing: 1px; text-transform: uppercase; }
-          .guest { font-size: 28px; font-weight: bold; color: #0f4c81; line-height: 1.1; max-width: 500px; }
+          .qr-section img { width: 28mm; height: 28mm; border: 1mm solid #0f4c81; border-radius: 2mm; background: #fff; }
+          .info-section { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4mm; align-items: center; min-width: 0; }
+          .main-info { min-width: 0; }
+          .company { font-size: 9pt; font-weight: 700; color: #0f4c81; letter-spacing: 0.5pt; text-transform: uppercase; }
+          .guest { margin-top: 1mm; font-size: 16pt; font-weight: 800; color: #102a43; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .ticket-meta { border-left: 0.4mm solid #b8c9d8; padding-left: 4mm; font-size: 8pt; color: #3d4b57; line-height: 1.35; }
+          .ticket-meta strong { display: block; color: #0f4c81; font-size: 10pt; }
           @media print {
             body { margin: 0; padding: 0; }
-            .page { width: 100%; height: 100%; padding: 0; margin: 0; page-break-after: always; }
-            .wristband { box-shadow: none; border-width: 1px; }
+            .page { width: 234mm; height: 34mm; page-break-after: always; }
           }
         </style>
       </head>
@@ -244,12 +229,19 @@ function printPoolTicket(invoiceId) {
           <div class="wristband">
             <div class="content">
               <div class="logo-section">${logoHtml}</div>
+              <div class="info-section">
+                <div class="main-info">
+                  <div class="company">Gestão Hotelar · Piscina</div>
+                  <div class="guest">${invoice.guest_name}</div>
+                </div>
+                <div class="ticket-meta">
+                  <strong>${getServiceLabel(invoice.service_type)}</strong>
+                  ${formatDate(invoice.date)}<br>
+                  ${invoice.time_in || '--'}${invoice.time_out ? ` — ${invoice.time_out}` : ''}
+                </div>
+              </div>
               <div class="qr-section">
                 <img src="${qrUrl}" alt="QR Code" />
-              </div>
-              <div class="info-section">
-                <div class="company">Gestão Hotelar</div>
-                <div class="guest">${invoice.guest_name}</div>
               </div>
             </div>
           </div>
