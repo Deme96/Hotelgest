@@ -1,14 +1,23 @@
 import { store, formatCurrency, formatPaymentMethod, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
+import { renderExpenses } from './expenses.js';
 
 let currentFilter = 'month'; // 'day', 'week', 'month', 'year'
+let activeAccountingTab = 'receitas';
 
 function formatDate(dateStr) {
   const d = new Date(dateStr + 'T12:00:00');
   return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-export function renderAccounting(container) {
+export function renderAccounting(container, initialTab = null) {
+  if (initialTab) activeAccountingTab = initialTab;
+  const hashParams = new URLSearchParams(window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '');
+  const tabFromHash = hashParams.get('tab');
+  if (tabFromHash && ['receitas', 'despesas', 'graficos'].includes(tabFromHash)) {
+    activeAccountingTab = tabFromHash;
+  }
+
   container.innerHTML = `
     <div class="admin-page-header animate-fade-in">
       <div>
@@ -26,6 +35,16 @@ export function renderAccounting(container) {
         </button>
       </div>
     </div>
+
+    <div class="zone-tabs animate-fade-in" style="animation-delay:0.03s;margin-bottom:20px;">
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'receitas' ? 'active' : ''}" data-accounting-tab="receitas">💰 Receitas</button>
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'despesas' ? 'active' : ''}" data-accounting-tab="despesas">💸 Despesas</button>
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'graficos' ? 'active' : ''}" data-accounting-tab="graficos">📊 Gráficos</button>
+    </div>
+
+    <div id="accountingReceitasPane" ${activeAccountingTab === 'receitas' ? '' : 'style="display:none;"'}></div>
+    <div id="accountingDespesasPane" ${activeAccountingTab === 'despesas' ? '' : 'style="display:none;"'}></div>
+    <div id="accountingGraficosPane" ${activeAccountingTab === 'graficos' ? '' : 'style="display:none;"'}>
 
     <!-- Filter Buttons -->
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.05s;">
@@ -80,6 +99,7 @@ export function renderAccounting(container) {
           <!-- Dynamically filled -->
         </tbody>
       </table>
+    </div>
     </div>
   
     <!-- FnB Reports Modal -->
@@ -172,15 +192,42 @@ export function renderAccounting(container) {
   `;
 
 
-  // Bind filter tab events
-  container.querySelectorAll('.zone-tab').forEach(btn => {
+  // Bind financial period tab events
+  container.querySelectorAll('.zone-tab[data-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.filter;
-      container.querySelectorAll('.zone-tab').forEach(b => b.classList.remove('active'));
+      container.querySelectorAll('.zone-tab[data-filter]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       calculateAndRenderData();
     });
   });
+
+  const accountingPanes = {
+    receitas: document.getElementById('accountingReceitasPane'),
+    despesas: document.getElementById('accountingDespesasPane'),
+    graficos: document.getElementById('accountingGraficosPane'),
+  };
+
+  const activateAccountingTab = (tab) => {
+    activeAccountingTab = tab;
+    container.querySelectorAll('.accounting-tab').forEach(button => {
+      button.classList.toggle('active', button.dataset.accountingTab === tab);
+    });
+    Object.entries(accountingPanes).forEach(([name, pane]) => {
+      if (pane) pane.style.display = name === tab ? '' : 'none';
+    });
+    if (tab === 'receitas') renderRevenueTab(accountingPanes.receitas);
+    if (tab === 'despesas') renderExpenses(accountingPanes.despesas, true);
+  };
+
+  container.querySelectorAll('.accounting-tab').forEach(button => {
+    button.addEventListener('click', () => {
+      activateAccountingTab(button.dataset.accountingTab);
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/admin/accounting?tab=${button.dataset.accountingTab}`);
+    });
+  });
+
+  activateAccountingTab(activeAccountingTab);
 
   calculateAndRenderData();
 
@@ -272,6 +319,110 @@ export function renderAccounting(container) {
       viewRoomReport(startDate, endDate, roomType, status);
     });
   }
+}
+
+function getAllRevenueTransactions() {
+  const revenues = [];
+
+  store.getReservations().forEach(reservation => {
+    if (reservation.status !== 'cancelled') {
+      revenues.push({
+        date: reservation.check_in,
+        category: 'Alojamento',
+        description: `Hospedagem - ${reservation.guest_name}`,
+        amount: reservation.total_price || 0,
+        status: reservation.status,
+      });
+    }
+  });
+
+  store.getPoolInvoices().forEach(invoice => {
+    if (invoice.status === 'paid') {
+      revenues.push({
+        date: invoice.date,
+        category: 'Piscina',
+        description: `Serviço Piscina - ${invoice.guest_name}`,
+        amount: invoice.total || 0,
+        status: invoice.status,
+      });
+    }
+  });
+
+  store.getOrders().forEach(order => {
+    if (order.status === 'paid') {
+      revenues.push({
+        date: order.created_at ? order.created_at.split('T')[0] : '',
+        category: 'Restaurante & Bar',
+        description: `Pedido Mesa ${store.getTableById(order.table_id)?.number || '--'} - ${order.guest_name}`,
+        amount: order.total || 0,
+        status: order.status,
+      });
+    }
+  });
+
+  store.getTableReservations().forEach(reservation => {
+    if (reservation.status === 'completed' && reservation.total_price) {
+      revenues.push({
+        date: reservation.date,
+        category: 'Restaurante & Bar',
+        description: `Consumo Mesa ${reservation.table_code} - ${reservation.client_name || reservation.guest_name || ''}`,
+        amount: reservation.total_price,
+        status: reservation.status,
+      });
+    }
+  });
+
+  return revenues.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+function renderRevenueTab(container) {
+  if (!container) return;
+  const revenues = getAllRevenueTransactions();
+  const totalsByCategory = revenues.reduce((totals, revenue) => {
+    totals[revenue.category] = (totals[revenue.category] || 0) + revenue.amount;
+    return totals;
+  }, {});
+  const total = revenues.reduce((sum, revenue) => sum + revenue.amount, 0);
+
+  container.innerHTML = `
+    <div class="kpi-grid stagger" style="margin-bottom:20px;">
+      <div class="kpi-card kpi-revenue">
+        <div class="kpi-header"><span class="kpi-label">Receita Total</span><div class="kpi-icon">💰</div></div>
+        <div class="kpi-value" style="color:var(--color-confirmed);">${formatCurrency(total)}</div>
+      </div>
+      ${Object.entries(totalsByCategory).map(([category, amount]) => `
+        <div class="kpi-card">
+          <div class="kpi-header"><span class="kpi-label">${category}</span><div class="kpi-icon">📈</div></div>
+          <div class="kpi-value" style="font-size:22px;">${formatCurrency(amount)}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="table-container animate-fade-in-up">
+      <h3 style="padding:16px 20px 0;font-family:var(--font-display);">Todas as Receitas por Rubrica</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Rubrica</th>
+            <th>Descrição</th>
+            <th>Estado</th>
+            <th style="text-align:right;">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${revenues.length ? revenues.map(revenue => `
+            <tr>
+              <td>${revenue.date ? formatDate(revenue.date) : '--'}</td>
+              <td><span class="badge badge-navy">${revenue.category}</span></td>
+              <td><strong>${revenue.description}</strong></td>
+              <td><span class="badge badge-confirmed">${revenue.status === 'checked_in' ? 'Check-in' : revenue.status === 'completed' || revenue.status === 'paid' ? 'Concluído' : revenue.status}</span></td>
+              <td style="text-align:right;font-weight:700;color:var(--color-confirmed);">+ ${formatCurrency(revenue.amount)}</td>
+            </tr>
+          `).join('') : `<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--color-text-muted);">Nenhuma receita registada.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 function calculateAndRenderData() {

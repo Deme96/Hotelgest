@@ -8,7 +8,6 @@ import { renderDashboard } from './pages/dashboard.js?v=1781532428963';
 import { renderCalendar } from './pages/calendar.js?v=1781532428963';
 import { renderRooms } from './pages/rooms.js?v=1781532428963';
 import { renderReservations } from './pages/reservations.js?v=1781532428963';
-import { renderExpenses } from './pages/expenses.js?v=1781532428963';
 import { renderRestaurant } from './pages/restaurant.js?v=1781532428963';
 import { renderStock } from './pages/stock.js?v=1781532428963';
 import { renderPool } from './pages/pool.js?v=1781532428963';
@@ -140,7 +139,7 @@ function renderAdminPage(page) {
       renderReservations(content);
       break;
     case 'expenses':
-      renderExpenses(content);
+      window.location.hash = '#/admin/accounting?tab=despesas';
       break;
     case 'restaurant':
       renderRestaurant(content);
@@ -184,7 +183,7 @@ function route() {
       return;
     }
 
-    const subPath = hash.replace('/admin', '').replace('/', '');
+    const subPath = hash.replace('/admin', '').replace(/^\/+/, '').split('?')[0];
     let page = subPath || 'dashboard';
 
     // Auto-redirect to first permitted page if dashboard is blocked

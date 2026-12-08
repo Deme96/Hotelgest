@@ -47,7 +47,7 @@ function getPaymentLabel(value) {
   return PAYMENT_METHODS.find(p => p.value === value)?.label || value;
 }
 
-export function renderExpenses(container) {
+export function renderExpenses(container, compact = false) {
   const expenses = store.getExpenses();
   const now = new Date();
   const currentMonth = now.getMonth();
@@ -64,6 +64,7 @@ export function renderExpenses(container) {
   const sorted = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   container.innerHTML = `
+    ${compact ? '' : `
     <div class="admin-page-header animate-fade-in">
       <div>
         <h1>Despesas</h1>
@@ -73,7 +74,14 @@ export function renderExpenses(container) {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         Nova Despesa
       </button>
-    </div>
+    </div>`}
+    ${compact ? `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+      <button class="btn btn-primary" id="addExpenseBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Nova Despesa
+      </button>
+    </div>` : ''}
 
     <!-- Summary Cards -->
     <div class="summary-cards stagger">
@@ -119,7 +127,7 @@ export function renderExpenses(container) {
     </div>
   `;
 
-  document.getElementById('addExpenseBtn').addEventListener('click', () => openExpenseModal(null, container));
+  document.getElementById('addExpenseBtn').addEventListener('click', () => openExpenseModal(null, container, compact));
 
   container.addEventListener('click', (e) => {
     const editBtn = e.target.closest('.edit-expense-btn');
@@ -127,13 +135,13 @@ export function renderExpenses(container) {
 
     if (editBtn) {
       const expense = store.getExpenseById(editBtn.dataset.id);
-      if (expense) openExpenseModal(expense, container);
+      if (expense) openExpenseModal(expense, container, compact);
     }
 
     if (deleteBtn) {
       if (confirm('Tem a certeza de que pretende eliminar esta despesa?')) {
         store.deleteExpense(deleteBtn.dataset.id);
-        renderExpenses(container);
+        renderExpenses(container, compact);
       }
     }
   });
@@ -170,7 +178,7 @@ function renderExpenseRow(e) {
   `;
 }
 
-function openExpenseModal(expense, parentContainer) {
+function openExpenseModal(expense, parentContainer, compact = false) {
   const isEdit = !!expense;
   const modal = document.getElementById('expenseModal');
   const content = document.getElementById('expenseModalContent');
@@ -248,7 +256,7 @@ function openExpenseModal(expense, parentContainer) {
     }
 
     closeExpenseModal();
-    renderExpenses(parentContainer);
+    renderExpenses(parentContainer, compact);
   });
 }
 
