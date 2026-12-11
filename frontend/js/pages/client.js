@@ -21,10 +21,21 @@ const ACCOMMODATION_LABELS = {
 import { t } from '../i18n.js';
 
 const DEFAULT_POOL_HOURLY_PRICE = 5000;
+let heroCarouselTimer = null;
 
 
 export function renderClientPage(container) {
   const roomTypes = store.getActiveRoomTypes();
+  const heroImages = [
+    ...roomTypes.map(room => room.image_url),
+    getPoolImageSource('vip'),
+    getPoolImageSource('standard'),
+  ].filter((source, index, sources) => {
+    const imageSource = String(source || '').trim();
+    return imageSource
+      && /^(?:https:\/\/|data:image\/(?:png|jpe?g|webp|gif|avif|svg\+xml);|(?:\.\/|\/)?(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|gif|avif|svg)(?:\?.*)?$)/i.test(imageSource)
+      && sources.indexOf(source) === index;
+  });
   const types = [...new Set(roomTypes.map(r => r.accommodation_type))];
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
   const lang = store.getLanguage();
@@ -49,6 +60,15 @@ export function renderClientPage(container) {
   container.innerHTML = `
     <!-- Hero Section -->
     <section class="hero">
+      ${heroImages.length ? `
+      <div class="hero-carousel" id="clientHeroCarousel" aria-hidden="true">
+        ${heroImages.map((source, index) => `
+          <div class="hero-carousel-slide${index === 0 ? ' is-active' : ''}">
+            <img src="${escapeHtml(String(source).trim())}" alt="">
+          </div>
+        `).join('')}
+      </div>
+      ` : ''}
       <div class="hero-nav">
         <div class="hero-logo" style="display:flex; align-items:center;">
           ${logoHtml}
@@ -215,6 +235,7 @@ export function renderClientPage(container) {
     </div>
   `;
 
+  startHeroCarousel();
   hydrateLocalVideos(container);
 
   // Notifications UI
@@ -332,6 +353,32 @@ function escapeHtml(value = '') {
     '"': '&quot;',
     "'": '&#39;',
   })[character]);
+}
+
+function startHeroCarousel() {
+  if (heroCarouselTimer) {
+    clearInterval(heroCarouselTimer);
+    heroCarouselTimer = null;
+  }
+
+  const carousel = document.getElementById('clientHeroCarousel');
+  if (!carousel) return;
+
+  const slides = [...carousel.querySelectorAll('.hero-carousel-slide')];
+  if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  let activeIndex = 0;
+  heroCarouselTimer = setInterval(() => {
+    if (!carousel.isConnected) {
+      clearInterval(heroCarouselTimer);
+      heroCarouselTimer = null;
+      return;
+    }
+
+    slides[activeIndex].classList.remove('is-active');
+    activeIndex = (activeIndex + 1) % slides.length;
+    slides[activeIndex].classList.add('is-active');
+  }, 5000);
 }
 
 function renderPublicVideo(video) {
