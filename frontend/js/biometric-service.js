@@ -447,7 +447,7 @@ class BiometricService {
     const detected = await this.detectAuthenticators();
     const methods = await this.getAvailableBiometricMethods();
 
-    console.group('🔐 Biometric Service Status');
+    console.group('Biometric Service Status');
     console.log('WebAuthn Supported:', this.supported);
     console.log('Platform Authenticator Available:', this.platformAuthenticatorAvailable);
     console.log('OS:', platform.os);

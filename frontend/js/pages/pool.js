@@ -4,6 +4,7 @@
 
 import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 const SERVICE_TYPES = [
   { value: 'daily_access', label: 'Acesso Diário', defaultPrice: 50.00 },
@@ -11,6 +12,8 @@ const SERVICE_TYPES = [
   { value: 'towel_rental', label: 'Aluguel de Toalha', defaultPrice: 15.00 },
   { value: 'swimming_lesson', label: 'Aula de Natação', defaultPrice: 80.00 },
   { value: 'pool_party', label: 'Festa na Piscina', defaultPrice: 500.00 },
+  { value: 'pool_vip_reservation', label: 'Reserva Piscina VIP', defaultPrice: 5000.00 },
+  { value: 'pool_standard_reservation', label: 'Reserva Piscina Standard', defaultPrice: 5000.00 },
   { value: 'locker_rental', label: 'Aluguel de Armário', defaultPrice: 10.00 },
   { value: 'other', label: 'Outro', defaultPrice: 0.00 },
 ];
@@ -28,8 +31,24 @@ function formatDate(dateStr) {
   return formatAppDate(d, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function getPoolTimeOut(time, durationHours) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const totalMinutes = (hours * 60 + minutes + durationHours * 60) % (24 * 60);
+  return `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+}
+
 function getServiceLabel(value) {
   return SERVICE_TYPES.find(s => s.value === value)?.label || value;
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 }
 
 export function renderPool(container) {
@@ -198,15 +217,16 @@ async function printPoolTicket(invoiceId) {
     status: invoice.status || '',
     total: String(invoice.total || 0),
     quantity: String(invoice.quantity || 1),
+    guests: String(invoice.guest_count || ''),
+    duration: String(invoice.duration_hours || ''),
   });
   if (invoice.notes) fallbackParams.set('notes', invoice.notes);
   const appUrl = `${appOrigin}${window.location.pathname}#/pool/access?${fallbackParams.toString()}`;
   const qrData = appUrl;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrData)}`;
-  const systemLogo = store.getSetting('systemLogo', '🏨');
-  const logoHtml = systemLogo.startsWith('data:image') 
-    ? `<img src="${systemLogo}" alt="Logo" style="width:70px; height:70px; border-radius:12px; object-fit:contain;" />`
-    : `<div style="width:70px; height:70px; font-size:48px; display:flex; align-items:center; justify-content:center;">${systemLogo}</div>`;
+  const systemLogo = String(store.getSetting('systemLogo', 'hotel.svg') || 'hotel.svg');
+  const logoSource = systemLogo.startsWith('data:image') || /\.svg(?:\?.*)?$/i.test(systemLogo) ? systemLogo : 'hotel.svg';
+  const logoHtml = `<img src="${escapeHtml(logoSource)}" alt="Logo" style="width:70px; height:70px; border-radius:12px; object-fit:contain;" />`;
 
   const printWindow = window.open('', '_blank', 'width=900,height=260');
   printWindow.document.write(`
@@ -266,10 +286,11 @@ async function printPoolTicket(invoiceId) {
               <div class="info-section">
                 <div class="main-info">
                   <div class="company">Gestão Hotelar · Piscina</div>
-                  <div class="guest">${invoice.guest_name}</div>
+                  <div class="guest">${escapeHtml(invoice.guest_name)}</div>
                 </div>
                 <div class="ticket-meta">
                   <strong>${getServiceLabel(invoice.service_type)}</strong>
+                  ${invoice.guest_count ? `${escapeHtml(invoice.guest_count)} pessoas · ${escapeHtml(invoice.duration_hours)} h<br>` : ''}
                   ${formatDate(invoice.date)}<br>
                   ${invoice.time_in || '--'}${invoice.time_out ? ` — ${invoice.time_out}` : ''}
                 </div>
@@ -289,33 +310,42 @@ async function printPoolTicket(invoiceId) {
 
 function renderPoolRow(invoice) {
   const statusBadgeClass = invoice.status === 'paid' ? 'confirmed' : invoice.status === 'pending' ? 'pending' : 'cancelled';
-  const timeRange = invoice.time_out ? `${invoice.time_in} — ${invoice.time_out}` : `${invoice.time_in} — ...`;
+  const timeRange = invoice.time_out
+    ? `${invoice.time_in} — ${invoice.time_out}`
+    : invoice.reservation_source === 'website'
+      ? invoice.time_in || '--'
+      : `${invoice.time_in} — ...`;
+  const contactDetails = [invoice.guest_email, invoice.guest_phone].filter(Boolean).map(escapeHtml).join(' · ');
 
   return `
     <tr>
-      <td><strong>${invoice.guest_name}</strong>
-        ${invoice.notes ? `<div style="font-size:12px;color:var(--color-text-muted);">${invoice.notes}</div>` : ''}
+      <td><strong>${escapeHtml(invoice.guest_name)}</strong>
+        ${contactDetails ? `<div style="font-size:12px;color:var(--color-text-muted);">${contactDetails}</div>` : ''}
+        ${invoice.reservation_source === 'website' ? '<div style="font-size:12px;color:var(--color-primary);">Pedido pelo site</div>' : ''}
+        ${invoice.notes ? `<div style="font-size:12px;color:var(--color-text-muted);">${escapeHtml(invoice.notes)}</div>` : ''}
       </td>
       <td>
         <span class="badge badge-pool-service">${getServiceLabel(invoice.service_type)}</span>
       </td>
       <td>${formatDate(invoice.date)}</td>
       <td>${timeRange}</td>
-      <td style="text-align:center;">${invoice.quantity}</td>
+      <td style="text-align:center;">${invoice.guest_count && invoice.duration_hours
+        ? `${escapeHtml(invoice.guest_count)} pessoas · ${escapeHtml(invoice.duration_hours)} h`
+        : escapeHtml(invoice.quantity)}</td>
       <td style="font-weight:600;color:var(--color-navy);">${formatCurrency(invoice.total)}</td>
       <td><span class="badge badge-${statusBadgeClass}">${INVOICE_STATUS_LABELS[invoice.status]}</span></td>
       <td>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
           ${invoice.status === 'pending' ? `
             <button class="btn btn-ghost btn-sm pay-pool-btn" data-id="${invoice.id}" title="Marcar como Pago" style="color:var(--color-confirmed);font-size:12px;">
-              💰 Pagar
+              ${iconSvg('cash', 14)} Pagar
             </button>
             <button class="btn btn-ghost btn-sm cancel-pool-btn" data-id="${invoice.id}" title="Cancelar" style="color:var(--color-cancelled);font-size:12px;">
-              ✕
+              ${iconSvg('close', 14)}
             </button>
           ` : ''}
           <button class="btn btn-ghost btn-sm print-pool-ticket-btn" data-id="${invoice.id}" title="Imprimir Ticket" style="color:var(--color-navy);font-size:12px;">
-            🎫 Ticket
+            ${iconSvg('ticket', 14)} Ticket
           </button>
           <button class="btn btn-ghost btn-icon edit-pool-btn" data-id="${invoice.id}" title="Editar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -331,6 +361,7 @@ function renderPoolRow(invoice) {
 
 function openPoolInvoiceModal(invoice, parentContainer) {
   const isEdit = !!invoice;
+  const isWebsiteReservation = isEdit && invoice.reservation_source === 'website' && Number(invoice.duration_hours) > 0;
   const modal = document.getElementById('poolModal');
   const content = document.getElementById('poolModalContent');
   const today = new Date().toISOString().split('T')[0];
@@ -346,7 +377,7 @@ function openPoolInvoiceModal(invoice, parentContainer) {
       <form id="poolInvoiceForm">
         <div class="form-group">
           <label class="form-label">Nome do Hóspede *</label>
-          <input type="text" class="form-input" id="poolGuestName" value="${isEdit ? invoice.guest_name : ''}" required placeholder="Nome completo">
+          <input type="text" class="form-input" id="poolGuestName" value="${isEdit ? escapeHtml(invoice.guest_name) : ''}" required placeholder="Nome completo">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -367,16 +398,22 @@ function openPoolInvoiceModal(invoice, parentContainer) {
           </div>
           <div class="form-group">
             <label class="form-label">Hora de Saída</label>
-            <input type="time" class="form-input" id="poolTimeOut" value="${isEdit && invoice.time_out ? invoice.time_out : ''}">
+            <input type="time" class="form-input" id="poolTimeOut" value="${isEdit && invoice.time_out ? invoice.time_out : ''}" ${isWebsiteReservation ? 'readonly' : ''}>
           </div>
         </div>
+        ${isWebsiteReservation ? `
+          <div class="form-group">
+            <label class="form-label">Duração (horas) *</label>
+            <input type="number" class="form-input" id="poolDurationHours" min="1" max="24" step="1" value="${invoice.duration_hours}" required>
+          </div>
+        ` : ''}
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Quantidade *</label>
-            <input type="number" class="form-input" id="poolQuantity" min="1" value="${isEdit ? invoice.quantity : '1'}" required>
+            <label class="form-label">${isWebsiteReservation ? 'Número de Pessoas' : 'Quantidade'} *</label>
+            <input type="number" class="form-input" id="poolQuantity" min="1" value="${isWebsiteReservation ? invoice.guest_count : isEdit ? invoice.quantity : '1'}" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Preço Unitário (XOF) *</label>
+            <label class="form-label">${isWebsiteReservation ? 'Preço por Hora (XOF)' : 'Preço Unitário (XOF)'} *</label>
             <input type="number" class="form-input" id="poolUnitPrice" min="0" step="0.01" value="${isEdit ? invoice.unit_price : SERVICE_TYPES[0].defaultPrice}" required>
           </div>
         </div>
@@ -396,7 +433,7 @@ function openPoolInvoiceModal(invoice, parentContainer) {
         </div>
         <div class="form-group">
           <label class="form-label">Observações</label>
-          <textarea class="form-textarea" id="poolNotes" placeholder="Notas adicionais...">${isEdit ? invoice.notes || '' : ''}</textarea>
+          <textarea class="form-textarea" id="poolNotes" placeholder="Notas adicionais...">${isEdit ? escapeHtml(invoice.notes || '') : ''}</textarea>
         </div>
         <div class="modal-footer" style="padding:0;margin-top:16px;">
           <button type="button" class="btn btn-outline" id="cancelPoolBtn">${t('btn.cancel')}</button>
@@ -412,12 +449,19 @@ function openPoolInvoiceModal(invoice, parentContainer) {
   const serviceSelect = document.getElementById('poolServiceType');
   const unitPriceInput = document.getElementById('poolUnitPrice');
   const quantityInput = document.getElementById('poolQuantity');
+  const durationInput = document.getElementById('poolDurationHours');
+  const timeInInput = document.getElementById('poolTimeIn');
+  const timeOutInput = document.getElementById('poolTimeOut');
   const totalInput = document.getElementById('poolTotal');
 
   function updateTotal() {
     const qty = parseInt(quantityInput.value) || 1;
     const price = parseFloat(unitPriceInput.value) || 0;
-    totalInput.value = formatCurrency(qty * price);
+    const duration = durationInput ? parseInt(durationInput.value) || 1 : qty;
+    totalInput.value = formatCurrency((isWebsiteReservation ? duration : qty) * price);
+    if (isWebsiteReservation && timeInInput.value && durationInput.value) {
+      timeOutInput.value = getPoolTimeOut(timeInInput.value, duration);
+    }
   }
 
   serviceSelect.addEventListener('change', () => {
@@ -428,6 +472,8 @@ function openPoolInvoiceModal(invoice, parentContainer) {
 
   quantityInput.addEventListener('input', updateTotal);
   unitPriceInput.addEventListener('input', updateTotal);
+  if (durationInput) durationInput.addEventListener('input', updateTotal);
+  if (isWebsiteReservation) timeInInput.addEventListener('input', updateTotal);
 
   document.getElementById('closePoolModal').addEventListener('click', closePoolModal);
   document.getElementById('cancelPoolBtn').addEventListener('click', closePoolModal);
@@ -435,6 +481,7 @@ function openPoolInvoiceModal(invoice, parentContainer) {
   document.getElementById('poolInvoiceForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const qty = parseInt(document.getElementById('poolQuantity').value);
+    const duration = durationInput ? parseInt(durationInput.value) : null;
     const unitPrice = parseFloat(document.getElementById('poolUnitPrice').value);
 
     const data = {
@@ -443,9 +490,10 @@ function openPoolInvoiceModal(invoice, parentContainer) {
       date: document.getElementById('poolDate').value,
       time_in: document.getElementById('poolTimeIn').value,
       time_out: document.getElementById('poolTimeOut').value,
-      quantity: qty,
+      quantity: isWebsiteReservation ? duration : qty,
+      ...(isWebsiteReservation ? { guest_count: qty, duration_hours: duration } : {}),
       unit_price: unitPrice,
-      total: qty * unitPrice,
+      total: (isWebsiteReservation ? duration : qty) * unitPrice,
       status: document.getElementById('poolStatus').value,
       notes: document.getElementById('poolNotes').value,
     };

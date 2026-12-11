@@ -1,4 +1,5 @@
 import { store } from '../store.js';
+import { iconSvg } from '../icons.js';
 
 export function renderTopbar(container) {
   const isDark = store.getTheme() === 'dark';
@@ -45,7 +46,7 @@ export function renderTopbar(container) {
         <!-- Theme Switcher -->
         <div class="topbar-theme-switcher">
           <button id="themeToggleBtn" class="topbar-action-btn topbar-theme-btn" title="Alternar tema">
-            ${isDark ? '🌙' : '☀️'}
+            ${iconSvg(isDark ? 'sun' : 'moon', 18)}
           </button>
           <select id="themeSelect" class="topbar-theme-select" title="Tema">
             <option value="light" ${isDark ? '' : 'selected'}>Claro</option>
@@ -94,7 +95,7 @@ export function renderTopbar(container) {
   const themeSelect = container.querySelector('#themeSelect');
   const updateThemeControls = () => {
     const theme = store.getTheme();
-    if (themeToggleBtn) themeToggleBtn.textContent = theme === 'dark' ? '🌙' : '☀️';
+    if (themeToggleBtn) themeToggleBtn.innerHTML = iconSvg(theme === 'dark' ? 'sun' : 'moon', 18);
     if (themeSelect) themeSelect.value = theme;
   };
 

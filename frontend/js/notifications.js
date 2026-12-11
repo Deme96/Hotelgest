@@ -1,4 +1,5 @@
 import { store } from './store.js';
+import { iconSvg } from './icons.js';
 
 // Listen for system operations and show toast notifications
 document.addEventListener('systemOperation', (event) => {
@@ -80,14 +81,14 @@ export function showToast(notification) {
   const toast = document.createElement('div');
   toast.className = `toast-card toast-${notification.type || 'info'} animate-slide-in-right`;
   
-  const icon = notification.type === 'success' ? '✅' : notification.type === 'warning' ? '⚠️' : 'ℹ️';
+  const icon = notification.type === 'success' ? iconSvg('circleCheck', 18) : notification.type === 'warning' ? iconSvg('circleAlert', 18) : iconSvg('info', 18);
 
   toast.innerHTML = `
     <div class="toast-header">
       <span class="toast-icon">${icon}</span>
       <strong class="toast-title">${notification.title}</strong>
       <span class="toast-time">agora</span>
-      <button class="toast-close-btn">&times;</button>
+      <button class="toast-close-btn" aria-label="Fechar">${iconSvg('close', 14)}</button>
     </div>
     <div class="toast-body">
       ${notification.message}
@@ -132,7 +133,7 @@ export function updateDropdownUI() {
     list.innerHTML = `<div class="notifications-empty">Nenhuma notificação encontrada.</div>`;
   } else {
     list.innerHTML = notifs.map(n => {
-      const icon = n.type === 'success' ? '🟢' : n.type === 'warning' ? '🟡' : '🔵';
+      const icon = n.type === 'success' ? iconSvg('circleCheck', 18) : n.type === 'warning' ? iconSvg('circleAlert', 18) : iconSvg('info', 18);
       return `
         <div class="notification-item ${n.read ? 'read' : 'unread'}">
           <div class="notification-item-header">

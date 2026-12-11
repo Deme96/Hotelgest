@@ -4,6 +4,7 @@
 
 import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatCurrency, formatAppDate } from '../store.js';
 import { getVideoObjectUrl, resolveVideoUrl } from '../video-storage.js';
+import { iconSvg } from '../icons.js';
 
 const ACCOMMODATION_LABELS = {
   hotel: 'Hotel',
@@ -19,6 +20,7 @@ const ACCOMMODATION_LABELS = {
 
 import { t } from '../i18n.js';
 
+const DEFAULT_POOL_HOURLY_PRICE = 5000;
 
 
 export function renderClientPage(container) {
@@ -113,11 +115,25 @@ export function renderClientPage(container) {
       ${types.map(type => `
         <button class="filter-btn" data-type="${type}">${ACCOMMODATION_LABELS[type] || type}</button>
       `).join('')}
+      <button class="filter-btn" data-type="pool">${t('client.poolFilter')}</button>
     </div>
 
     <!-- Rooms Grid -->
     <div class="rooms-grid stagger" id="roomsGrid">
       ${roomTypes.map(room => renderRoomCard(room)).join('')}
+    </div>
+
+    <div class="pool-catalog-section" id="poolSection">
+      <div class="pool-catalog-inner">
+        <div class="pool-catalog-header">
+          <h2>${t('client.poolSectionTitle')}</h2>
+          <p>${t('client.poolSectionSub')}</p>
+        </div>
+        <div class="pool-catalog-grid">
+          ${renderPoolCard('vip')}
+          ${renderPoolCard('standard')}
+        </div>
+      </div>
     </div>
 
     <!-- News Section -->
@@ -286,6 +302,10 @@ export function renderClientPage(container) {
 
   // Reserve buttons and Read More
   document.getElementById('app').addEventListener('click', (e) => {
+    const poolReserveBtn = e.target.closest('.btn-pool-reserve');
+    if (poolReserveBtn) {
+      openPoolReservationModal(poolReserveBtn.dataset.poolType);
+    }
     const reserveBtn = e.target.closest('.btn-reserve');
     if (reserveBtn) {
       openReservationModal(reserveBtn.dataset.roomId);
@@ -412,11 +432,236 @@ function renderFilteredRooms(type) {
   const roomTypes = store.getActiveRoomTypes();
   const filtered = type === 'all' ? roomTypes : roomTypes.filter(r => r.accommodation_type === type);
   const grid = document.getElementById('roomsGrid');
+  const poolSection = document.getElementById('poolSection');
   grid.innerHTML = filtered.map(room => renderRoomCard(room)).join('');
+  grid.hidden = type === 'pool';
+  poolSection.hidden = type !== 'all' && type !== 'pool';
   // Re-add stagger animation
   grid.classList.remove('stagger');
   void grid.offsetWidth; // force reflow
   grid.classList.add('stagger');
+}
+
+function getPoolImageSource(type) {
+  const isVip = type === 'vip';
+  const fallback = isVip ? 'pool-vip.jpg' : 'pool-standard.jpg';
+  const legacyImage = isVip ? 'pool-vip.svg' : 'pool-standard.svg';
+  const catalog = store.getSetting('poolCatalog', {}) || {};
+  const images = store.getSetting('poolImages', {}) || {};
+  const savedSource = String(catalog[type]?.image || images[type] || '').trim();
+  const source = savedSource.replace(/^\.\//, '') === legacyImage ? fallback : savedSource || fallback;
+  if (/^https:\/\//i.test(source) || /^data:image\/(?:png|jpe?g|webp|gif|avif|svg\+xml);/i.test(source)) return source;
+  if (/^(?:\.\/|\/)?(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|gif|avif|svg)(?:\?.*)?$/i.test(source)) return source;
+  return fallback;
+}
+
+function getPoolDetails(type) {
+  const isVip = type === 'vip';
+  const catalog = store.getSetting('poolCatalog', {}) || {};
+  const saved = catalog[type] || {};
+  const defaultName = t(isVip ? 'client.poolVip' : 'client.poolStandard');
+  const defaultServices = [t('client.poolMassage'), t('client.poolHydration')];
+  const savedPrice = saved.hourly_price;
+  const hourlyPrice = savedPrice === '' || savedPrice === null || savedPrice === undefined
+    ? DEFAULT_POOL_HOURLY_PRICE
+    : Number(savedPrice);
+
+  return {
+    name: String(saved.name || '').trim() || defaultName,
+    services: Array.isArray(saved.services)
+      ? saved.services.map(service => String(service).trim()).filter(Boolean)
+      : defaultServices,
+    hourlyPrice: Number.isFinite(hourlyPrice) && hourlyPrice >= 0
+      ? hourlyPrice
+      : DEFAULT_POOL_HOURLY_PRICE,
+  };
+}
+
+function renderPoolCard(type) {
+  const isVip = type === 'vip';
+  const { name: title, services, hourlyPrice } = getPoolDetails(type);
+  const description = t(isVip ? 'client.poolVipDescription' : 'client.poolStandardDescription');
+  const image = getPoolImageSource(type);
+
+  return `
+    <article class="pool-option-card" data-type="pool">
+      <div class="pool-option-image">
+        <img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">
+        <span class="pool-option-badge">${escapeHtml(title)}</span>
+      </div>
+      <div class="pool-option-content">
+        <h3>${escapeHtml(title)}</h3>
+        <p class="pool-option-description">${escapeHtml(description)}</p>
+        <div class="pool-services">
+          <h4>${t('client.poolServicesTitle')}</h4>
+          <ul>${services.map(service => `<li>${iconSvg('check', 15)} ${escapeHtml(service)}</li>`).join('')}</ul>
+        </div>
+        <div class="pool-option-footer">
+          <div class="pool-option-price">
+            <strong>${formatCurrency(hourlyPrice)}</strong>
+            <small>${t('client.poolHourlyRate')}</small>
+          </div>
+          <button class="btn btn-primary btn-pool-reserve" data-pool-type="${type}">${t('client.reserve')}</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function getLocalDateInputValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getPoolTimeOut(time, durationHours) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const totalMinutes = (hours * 60 + minutes + durationHours * 60) % (24 * 60);
+  return `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(totalMinutes % 60).padStart(2, '0')}`;
+}
+
+function openPoolReservationModal(poolType) {
+  if (!['vip', 'standard'].includes(poolType)) return;
+
+  const { name: poolName, hourlyPrice } = getPoolDetails(poolType);
+  const modal = document.getElementById('reservationModal');
+  const content = document.getElementById('modalContent');
+  const today = getLocalDateInputValue();
+
+  content.innerHTML = `
+    <div class="modal-header">
+      <h2>${t('client.poolBookingTitle')} — ${poolName}</h2>
+      <button class="modal-close" onclick="document.getElementById('reservationModal').style.display='none'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="poolReservationForm">
+        <div class="form-group">
+          <label class="form-label" for="poolGuestName">${t('client.name')} *</label>
+          <input type="text" class="form-input" id="poolGuestName" required autocomplete="name" placeholder="${t('client.namePlaceholder')}">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="poolGuestEmail">${t('client.email')} *</label>
+            <input type="email" class="form-input" id="poolGuestEmail" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="poolGuestPhone">${t('client.phone')} *</label>
+            <input type="tel" class="form-input" id="poolGuestPhone" required autocomplete="tel" placeholder="+245 9X XXX XX XX">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="poolReservationDate">${t('client.poolDate')} *</label>
+            <input type="date" class="form-input" id="poolReservationDate" min="${today}" value="${today}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="poolReservationTime">${t('client.poolTime')} *</label>
+            <input type="time" class="form-input" id="poolReservationTime" value="09:00" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="poolReservationDuration">${t('client.poolDuration')} *</label>
+          <input type="number" class="form-input" id="poolReservationDuration" min="1" max="24" step="1" value="1" required>
+          <p id="poolReservationTotal" style="margin:8px 0 0;color:var(--color-primary);font-weight:700;">${t('client.poolEstimatedTotal')}: ${formatCurrency(hourlyPrice)}</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="poolReservationGuests">${t('client.poolGuestCount')} *</label>
+          <input type="number" class="form-input" id="poolReservationGuests" min="1" value="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="poolReservationNotes">${t('client.notes')}</label>
+          <textarea class="form-textarea" id="poolReservationNotes" placeholder="${t('client.notesPlaceholder')}"></textarea>
+        </div>
+        <p id="poolReservationError" role="alert" style="display:none;color:var(--color-cancelled);"></p>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">${t('client.confirmReservation')}</button>
+      </form>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+
+  const durationInput = document.getElementById('poolReservationDuration');
+  const totalPreview = document.getElementById('poolReservationTotal');
+  durationInput.addEventListener('input', () => {
+    const duration = Number(durationInput.value);
+    if (Number.isInteger(duration) && duration >= 1 && duration <= 24) {
+    totalPreview.textContent = `${t('client.poolEstimatedTotal')}: ${formatCurrency(hourlyPrice * duration)}`;
+    }
+  });
+
+  document.getElementById('poolReservationForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const guestCount = Number(document.getElementById('poolReservationGuests').value);
+    const durationHours = Number(durationInput.value);
+    if (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 24) {
+      durationInput.setCustomValidity(t('client.poolDurationError'));
+      durationInput.reportValidity();
+      return;
+    }
+    durationInput.setCustomValidity('');
+    const timeIn = document.getElementById('poolReservationTime').value;
+    const reservation = {
+      guest_name: document.getElementById('poolGuestName').value.trim(),
+      guest_email: document.getElementById('poolGuestEmail').value.trim(),
+      guest_phone: document.getElementById('poolGuestPhone').value.trim(),
+      service_type: poolType === 'vip' ? 'pool_vip_reservation' : 'pool_standard_reservation',
+      pool_type: poolType,
+      date: document.getElementById('poolReservationDate').value,
+      time_in: timeIn,
+      time_out: getPoolTimeOut(timeIn, durationHours),
+      quantity: durationHours,
+      guest_count: guestCount,
+      duration_hours: durationHours,
+      unit_price: hourlyPrice,
+      total: hourlyPrice * durationHours,
+      status: 'pending',
+      reservation_source: 'website',
+      notes: document.getElementById('poolReservationNotes').value.trim(),
+    };
+
+    try {
+      store.addPoolInvoice(reservation);
+    } catch (error) {
+      console.error('Não foi possível guardar a reserva da piscina:', error);
+      const errorMessage = document.getElementById('poolReservationError');
+      errorMessage.textContent = t('client.poolReservationError');
+      errorMessage.style.display = 'block';
+      return;
+    }
+
+    showPoolReservationSuccess(reservation, poolName);
+  });
+}
+
+function showPoolReservationSuccess(reservation, poolName) {
+  const content = document.getElementById('modalContent');
+  content.innerHTML = `
+    <div class="modal-body">
+      <div class="success-screen animate-scale-in">
+        <div class="success-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h2 style="margin-bottom:8px;">${t('client.poolSuccessTitle')}</h2>
+        <p style="color:var(--color-text-light);margin-bottom:20px;">${t('client.poolSuccessSub')}</p>
+        <div class="success-details">
+          <div class="detail-row"><span>${t('client.name')}</span><span>${escapeHtml(reservation.guest_name)}</span></div>
+          <div class="detail-row"><span>${t('client.poolFilter')}</span><span>${poolName}</span></div>
+          <div class="detail-row"><span>${t('client.poolDate')}</span><span>${formatDate(reservation.date)}</span></div>
+          <div class="detail-row"><span>${t('client.poolTime')}</span><span>${escapeHtml(reservation.time_in)} — ${escapeHtml(reservation.time_out)}</span></div>
+          <div class="detail-row"><span>${t('client.poolDuration')}</span><span>${reservation.duration_hours}</span></div>
+          <div class="detail-row"><span>${t('client.poolGuestCount')}</span><span>${reservation.guest_count}</span></div>
+          <div class="detail-row"><span>${t('client.poolEstimatedTotal')}</span><span>${formatCurrency(reservation.total)}</span></div>
+        </div>
+        <p style="margin-top:16px;color:var(--color-text-light);">${t('client.poolPendingInvoiceMessage')}</p>
+        <button class="btn btn-primary btn-lg" style="width:100%;margin-top:16px;" onclick="document.getElementById('reservationModal').style.display='none'">
+          ${t('client.close')}
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 function openReservationModal(roomId) {

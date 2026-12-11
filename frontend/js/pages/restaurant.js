@@ -4,6 +4,7 @@
 
 import { store, formatCurrency, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 const TABLE_STATUS_LABELS = {
   available: 'Disponível',
@@ -13,10 +14,10 @@ const TABLE_STATUS_LABELS = {
 };
 
 const TABLE_STATUS_ICONS = {
-  available: '🟢',
-  occupied: '🔴',
-  reserved: '🟡',
-  maintenance: '🔧',
+  available: `<span style="color:var(--color-confirmed)">${iconSvg('available', 14)}</span>`,
+  occupied: `<span style="color:var(--color-cancelled)">${iconSvg('occupied', 14)}</span>`,
+  reserved: `<span style="color:var(--color-warning)">${iconSvg('reserved', 14)}</span>`,
+  maintenance: `<span style="color:var(--color-text-muted)">${iconSvg('maintenance', 14)}</span>`,
 };
 
 const RESERVATION_STATUS_LABELS = {
@@ -57,17 +58,17 @@ export function renderRestaurant(container) {
         <p>Mapa de mesas, reservas, pedidos e faturação</p>
       </div>
       <div style="margin-top:16px;text-align:right;">
-        <button class="btn btn-outline" id="reportsBtn">📊 Relatórios</button>
+        <button class="btn btn-outline" id="reportsBtn">${iconSvg('chart')} Relatórios</button>
       </div>
     </div>
 
     <!-- Zone Tabs -->
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.05s;">
       <button class="zone-tab ${activeZone === 'restaurant' ? 'active' : ''}" data-zone="restaurant">
-        🍽️ Restaurante
+        ${iconSvg('restaurant')} Restaurante
       </button>
       <button class="zone-tab ${activeZone === 'bar' ? 'active' : ''}" data-zone="bar">
-        🍸 Bar
+        ${iconSvg('cocktail')} Bar
       </button>
     </div>
 
@@ -344,7 +345,7 @@ function renderTableCard(t) {
           <span class="badge badge-${badgeClass}">${TABLE_STATUS_ICONS[t.status]} ${TABLE_STATUS_LABELS[t.status]}</span>
         </div>
         <div class="room-details">
-          <span>🪑 ${t.capacity} lugares</span>
+          <span>${iconSvg('chair', 14)} ${t.capacity} lugares</span>
           ${t.status === 'occupied' && t.current_order ? `<br><span class="room-order-tag">Pedido #${t.current_order.substring(0,6)}</span>` : ''}
         </div>
       </div>
@@ -366,7 +367,7 @@ function renderTableListItem(t) {
             <span class="badge badge-${badgeClass}">${TABLE_STATUS_ICONS[t.status]} ${TABLE_STATUS_LABELS[t.status]}</span>
           </div>
           <div class="room-details room-details-inline">
-            <span>🪑 ${t.capacity} lugares</span>
+            <span>${iconSvg('chair', 14)} ${t.capacity} lugares</span>
             ${t.status === 'occupied' && t.current_order ? `<span class="room-order-tag">Pedido #${t.current_order.substring(0,6)}</span>` : ''}
           </div>
         </div>
@@ -557,7 +558,7 @@ function openReservationModal(res, parentContainer) {
   content.innerHTML = `
     <div class="modal-header">
       <h2>${isEdit ? 'Editar Reserva' : 'Nova Reserva'} — ${activeZone === 'restaurant' ? 'Restaurante' : 'Bar'}</h2>
-      <button class="modal-close" id="closeTableModal">✕</button>
+      <button class="modal-close" id="closeTableModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
     </div>
     <div class="modal-body">
       <form id="resForm">
@@ -696,7 +697,7 @@ function openMenuItemModal(item, parentContainer) {
   content.innerHTML = `
     <div class="modal-header">
       <h2>${isEdit ? 'Editar Item' : 'Novo Item'} — Cardápio</h2>
-      <button class="modal-close" id="closeTableModal">✕</button>
+      <button class="modal-close" id="closeTableModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
     </div>
     <div class="modal-body">
       <form id="menuItemForm">
@@ -815,7 +816,7 @@ function renderOrderRow(o) {
           ${(o.status === 'pending' || o.status === 'approved' || o.status === 'paid') ? `<button class="btn btn-ghost btn-sm edit-order-btn" data-id="${o.id}" style="color:var(--color-primary);">Editar</button>` : ''}
           ${o.status === 'pending' ? `<button class="btn btn-ghost btn-sm approve-order-btn" data-id="${o.id}" style="color:var(--color-info);">Aprovar</button>` : ''}
           ${o.status === 'approved' ? `<button class="btn btn-ghost btn-sm pay-order-btn" data-id="${o.id}" style="color:var(--color-confirmed);">Pagar</button>` : ''}
-          <button class="btn btn-ghost btn-sm print-order-btn" data-id="${o.id}" title="Imprimir Recibo">🖨️</button>
+          <button class="btn btn-ghost btn-sm print-order-btn" data-id="${o.id}" title="Imprimir Recibo">${iconSvg('print')}</button>
         </div>
       </td>
     </tr>
@@ -833,7 +834,7 @@ function openOrderModal(order, parentContainer) {
   content.innerHTML = `
     <div class="modal-header" style="max-width:800px;">
       <h2>${isEdit ? 'Editar Pedido' : 'Novo Pedido'} — ${activeZone === 'restaurant' ? 'Restaurante' : 'Bar'}</h2>
-      <button class="modal-close" id="closeTableModal">✕</button>
+      <button class="modal-close" id="closeTableModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
     </div>
     <div class="modal-body" style="display:flex; gap:20px;">
       
@@ -1002,7 +1003,7 @@ function openPaymentModal(order, parentContainer) {
   content.innerHTML = `
     <div class="modal-header">
       <h2>Faturação e Pagamento</h2>
-      <button class="modal-close" id="closeTableModal">✕</button>
+      <button class="modal-close" id="closeTableModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
     </div>
     <div class="modal-body">
       <div style="text-align:center; margin-bottom:24px;">
@@ -1425,7 +1426,7 @@ function openReportsModal(parentContainer) {
   content.innerHTML = `
     <div class="modal-header">
       <h2>Relatórios de Vendas (Restaurante & Bar)</h2>
-      <button class="modal-close" id="closeTableModal">✕</button>
+      <button class="modal-close" id="closeTableModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
     </div>
     <div class="modal-body">
       <div class="form-row">
@@ -1456,7 +1457,7 @@ function openReportsModal(parentContainer) {
           </select>
         </div>
       </div>
-      <button type="button" class="btn btn-primary" id="generateReportBtn" style="width:100%; margin-top:16px;">🖨️ Imprimir Relatório Geral</button>
+      <button type="button" class="btn btn-primary" id="generateReportBtn" style="width:100%; margin-top:16px;">${iconSvg('print')} Imprimir Relatório Geral</button>
     </div>
   `;
 

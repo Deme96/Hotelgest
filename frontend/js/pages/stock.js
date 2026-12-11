@@ -4,6 +4,7 @@
 
 import { store , formatCurrency } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 const STOCK_CATEGORIES_RESTAURANT = [
   { value: 'alimentos', label: 'Alimentos' },
@@ -61,10 +62,10 @@ export function renderStock(container) {
     <!-- Zone Tabs -->
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.05s;">
       <button class="zone-tab ${activeZone === 'restaurant' ? 'active' : ''}" data-zone="restaurant">
-        🍽️ Restaurante
+        ${iconSvg('restaurant')} Restaurante
       </button>
       <button class="zone-tab ${activeZone === 'bar' ? 'active' : ''}" data-zone="bar">
-        🍸 Bar
+        ${iconSvg('cocktail')} Bar
       </button>
     </div>
 
@@ -302,7 +303,7 @@ function openMovementModal(item, type, parentContainer) {
 
   content.innerHTML = `
     <div class="modal-header">
-      <h2>${isEntry ? '📥 Entrada de Estoque' : '📤 Saída de Estoque'}</h2>
+      <h2>${iconSvg(isEntry ? 'stockIn' : 'stockOut', 20)} ${isEntry ? 'Entrada de Estoque' : 'Saída de Estoque'}</h2>
       <button class="modal-close" id="closeMovModal">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>

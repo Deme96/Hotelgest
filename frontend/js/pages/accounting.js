@@ -1,5 +1,6 @@
 import { store, formatCurrency, formatPaymentMethod, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 import { renderExpenses } from './expenses.js';
 
 let currentFilter = 'month'; // 'day', 'week', 'month', 'year'
@@ -37,9 +38,9 @@ export function renderAccounting(container, initialTab = null) {
     </div>
 
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.03s;margin-bottom:20px;">
-      <button class="zone-tab accounting-tab ${activeAccountingTab === 'receitas' ? 'active' : ''}" data-accounting-tab="receitas">💰 Receitas</button>
-      <button class="zone-tab accounting-tab ${activeAccountingTab === 'despesas' ? 'active' : ''}" data-accounting-tab="despesas">💸 Despesas</button>
-      <button class="zone-tab accounting-tab ${activeAccountingTab === 'graficos' ? 'active' : ''}" data-accounting-tab="graficos">📊 Gráficos</button>
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'receitas' ? 'active' : ''}" data-accounting-tab="receitas">${iconSvg('cash')} Receitas</button>
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'despesas' ? 'active' : ''}" data-accounting-tab="despesas">${iconSvg('arrowDown')} Despesas</button>
+      <button class="zone-tab accounting-tab ${activeAccountingTab === 'graficos' ? 'active' : ''}" data-accounting-tab="graficos">${iconSvg('chart')} Gráficos</button>
     </div>
 
     <div id="accountingReceitasPane" ${activeAccountingTab === 'receitas' ? '' : 'style="display:none;"'}></div>
@@ -48,10 +49,10 @@ export function renderAccounting(container, initialTab = null) {
 
     <!-- Filter Buttons -->
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.05s;">
-      <button class="zone-tab ${currentFilter === 'day' ? 'active' : ''}" data-filter="day">📅 Hoje</button>
-      <button class="zone-tab ${currentFilter === 'week' ? 'active' : ''}" data-filter="week">🗓️ Esta Semana</button>
-      <button class="zone-tab ${currentFilter === 'month' ? 'active' : ''}" data-filter="month">📊 Este Mês</button>
-      <button class="zone-tab ${currentFilter === 'year' ? 'active' : ''}" data-filter="year">📈 Este Ano</button>
+      <button class="zone-tab ${currentFilter === 'day' ? 'active' : ''}" data-filter="day">${iconSvg('calendar')} Hoje</button>
+      <button class="zone-tab ${currentFilter === 'week' ? 'active' : ''}" data-filter="week">${iconSvg('calendarWeek')} Esta Semana</button>
+      <button class="zone-tab ${currentFilter === 'month' ? 'active' : ''}" data-filter="month">${iconSvg('calendar')} Este Mês</button>
+      <button class="zone-tab ${currentFilter === 'year' ? 'active' : ''}" data-filter="year">${iconSvg('chart')} Este Ano</button>
     </div>
 
     <!-- Financial KPIs -->
@@ -107,7 +108,7 @@ export function renderAccounting(container, initialTab = null) {
       <div class="modal-content">
         <div class="modal-header">
           <h2>Relatório de Vendas (Restaurante & Bar)</h2>
-          <button class="modal-close" id="closeFnbModal">✕</button>
+          <button class="modal-close" id="closeFnbModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
         </div>
         <div class="modal-body">
           <div class="form-row">
@@ -139,8 +140,8 @@ export function renderAccounting(container, initialTab = null) {
             </div>
           </div>
           <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="generateFnbReportBtn" style="flex:1; min-width:180px;">🖨️ Imprimir Relatório</button>
-            <button type="button" class="btn btn-outline" id="viewFnbReportBtn" style="flex:1; min-width:180px;">👁️ Visualizar Relatório</button>
+            <button type="button" class="btn btn-primary" id="generateFnbReportBtn" style="flex:1; min-width:180px;">${iconSvg('print')} Imprimir Relatório</button>
+            <button type="button" class="btn btn-outline" id="viewFnbReportBtn" style="flex:1; min-width:180px;">${iconSvg('eye')} Visualizar Relatório</button>
           </div>
         </div>
       </div>
@@ -151,7 +152,7 @@ export function renderAccounting(container, initialTab = null) {
       <div class="modal-content">
         <div class="modal-header">
           <h2>Faturação de Quartos</h2>
-          <button class="modal-close" id="closeRoomModal">✕</button>
+          <button class="modal-close" id="closeRoomModal" aria-label="Fechar">${iconSvg('close', 18)}</button>
         </div>
         <div class="modal-body">
           <div class="form-row">
@@ -183,8 +184,8 @@ export function renderAccounting(container, initialTab = null) {
             </div>
           </div>
           <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="generateRoomReportBtn" style="flex:1; min-width:180px;">🖨️ Imprimir Relatório</button>
-            <button type="button" class="btn btn-outline" id="viewRoomReportBtn" style="flex:1; min-width:180px;">👁️ Visualizar Relatório</button>
+            <button type="button" class="btn btn-primary" id="generateRoomReportBtn" style="flex:1; min-width:180px;">${iconSvg('print')} Imprimir Relatório</button>
+            <button type="button" class="btn btn-outline" id="viewRoomReportBtn" style="flex:1; min-width:180px;">${iconSvg('eye')} Visualizar Relatório</button>
           </div>
         </div>
       </div>
@@ -387,12 +388,12 @@ function renderRevenueTab(container) {
   container.innerHTML = `
     <div class="kpi-grid stagger" style="margin-bottom:20px;">
       <div class="kpi-card kpi-revenue">
-        <div class="kpi-header"><span class="kpi-label">Receita Total</span><div class="kpi-icon">💰</div></div>
+        <div class="kpi-header"><span class="kpi-label">Receita Total</span><div class="kpi-icon">${iconSvg('cash', 20)}</div></div>
         <div class="kpi-value" style="color:var(--color-confirmed);">${formatCurrency(total)}</div>
       </div>
       ${Object.entries(totalsByCategory).map(([category, amount]) => `
         <div class="kpi-card">
-          <div class="kpi-header"><span class="kpi-label">${category}</span><div class="kpi-icon">📈</div></div>
+          <div class="kpi-header"><span class="kpi-label">${category}</span><div class="kpi-icon">${iconSvg('trendUp', 20)}</div></div>
           <div class="kpi-value" style="font-size:22px;">${formatCurrency(amount)}</div>
         </div>
       `).join('')}
@@ -439,21 +440,21 @@ function calculateAndRenderData() {
       <div class="kpi-card kpi-revenue">
         <div class="kpi-header">
           <span class="kpi-label">Receitas Totais</span>
-          <div class="kpi-icon">💰</div>
+          <div class="kpi-icon">${iconSvg('cash', 20)}</div>
         </div>
         <div class="kpi-value" style="color:var(--color-confirmed);">${formatCurrency(totalRevenues)}</div>
       </div>
       <div class="kpi-card kpi-expenses">
         <div class="kpi-header">
           <span class="kpi-label">Despesas Totais</span>
-          <div class="kpi-icon">💸</div>
+          <div class="kpi-icon">${iconSvg('arrowDown', 20)}</div>
         </div>
         <div class="kpi-value" style="color:var(--color-cancelled);">${formatCurrency(totalExpenses)}</div>
       </div>
       <div class="kpi-card ${netBalance >= 0 ? 'kpi-revenue' : 'kpi-expenses'}">
         <div class="kpi-header">
           <span class="kpi-label">Saldo Líquido</span>
-          <div class="kpi-icon">${netBalance >= 0 ? '📈' : '📉'}</div>
+          <div class="kpi-icon">${iconSvg(netBalance >= 0 ? 'trendUp' : 'trendDown', 20)}</div>
         </div>
         <div class="kpi-value" style="color:${netBalance >= 0 ? 'var(--color-confirmed)' : 'var(--color-cancelled)'};">${formatCurrency(netBalance)}</div>
       </div>

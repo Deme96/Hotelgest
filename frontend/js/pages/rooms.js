@@ -4,6 +4,7 @@
 
 import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 const ACCOMMODATION_TYPES = [
   { value: 'hotel', label: 'Hotel' },
@@ -158,8 +159,8 @@ function renderRoomCard(room) {
         </div>
         <p style="color:var(--color-text-light);font-size:13px;margin:8px 0;">${room.description ? room.description.substring(0, 80) + '...' : ''}</p>
         <div style="display:flex;gap:16px;font-size:13px;color:var(--color-text-light);margin-bottom:8px;">
-          <span>👥 ${room.capacity} hóspede${room.capacity > 1 ? 's' : ''}</span>
-          <span>🏠 ${room.total_rooms} unid.</span>
+          <span>${iconSvg('users', 14)} ${room.capacity} hóspede${room.capacity > 1 ? 's' : ''}</span>
+          <span>${iconSvg('home', 14)} ${room.total_rooms} unid.</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">
           ${room.amenities.slice(0, 3).map(a => `<span class="amenity-tag">${a}</span>`).join('')}

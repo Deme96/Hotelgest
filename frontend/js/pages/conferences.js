@@ -4,6 +4,7 @@
 
 import { store, formatCurrency, formatAppDate } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 
 
@@ -18,7 +19,7 @@ export function renderConferences(container) {
   container.innerHTML = `
     <div class="admin-page-header animate-fade-in">
       <div>
-        <h1>🎤 Salas de Conferência</h1>
+        <h1>${iconSvg('microphone', 24)} Salas de Conferência</h1>
         <p>Gerencie reservas e disponibilidade das salas de conferência</p>
       </div>
       <button class="btn btn-primary" id="newConfResBtn">
@@ -125,7 +126,7 @@ function renderConferenceRoomCard(room) {
              onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"
              onerror="this.style.background='linear-gradient(135deg, #1B263B, #243447)'; this.style.height='100%';">
         <div style="position:absolute; top:12px; left:12px; background:rgba(13,27,42,0.8); color:white; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; backdrop-filter:blur(4px);">
-          🎤 Sala de Conferência
+          ${iconSvg('microphone')} Sala de Conferência
         </div>
         <div style="position:absolute; bottom:12px; right:12px; background:rgba(197,168,128,0.9); color:white; padding:6px 14px; border-radius:20px; font-size:13px; font-weight:700;">
           ${formatCurrency(room.price_per_night)}/dia
@@ -136,7 +137,7 @@ function renderConferenceRoomCard(room) {
         <p style="color:var(--color-text-light); font-size:13px; margin:0 0 12px; line-height:1.5;">${room.description}</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <span style="background:var(--color-cream); padding:4px 10px; border-radius:20px; font-size:12px; color:var(--color-text);">
-            👥 Até ${room.capacity} pessoas
+            ${iconSvg('users', 14)} Até ${room.capacity} pessoas
           </span>
           ${room.amenities.slice(0, 3).map(a => `
             <span style="background:var(--color-cream); padding:4px 10px; border-radius:20px; font-size:12px; color:var(--color-text);">${a}</span>

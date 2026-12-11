@@ -4,6 +4,7 @@
 
 import { store, formatCurrency, formatAppDate, formatAppDateTime } from '../store.js';
 import { t } from '../i18n.js';
+import { iconSvg } from '../icons.js';
 
 const STATUS_LABELS = {
   pending: 'Pendente',
@@ -131,7 +132,7 @@ function renderReservationRow(r) {
       <td style="text-align:center;">
         ${(isConfirmed || invoice) ? `
           <button class="btn-billing" data-id="${r.id}" data-invoice-id="${invoice?.id || ''}" data-guest="${r.guest_name}" data-amount="${r.total_price}" title="${invoice ? 'Editar fatura' : 'Faturar reserva'}" style="background:none;border:none;cursor:pointer;color:var(--color-confirmed);font-weight:600;padding:4px 8px;border-radius:4px;transition:all 0.2s;font-size:13px;">
-            ${invoice ? '✏️ Editar Fatura' : '💳 Faturar'}
+            ${invoice ? `${iconSvg('edit', 14)} Editar Fatura` : `${iconSvg('cash', 14)} Faturar`}
           </button>
         ` : `<span style="color:var(--color-text-muted);font-size:12px;">-</span>`}
       </td>
@@ -663,13 +664,21 @@ function generateInvoice(reservationId, guestName, amount, paymentMethod, paymen
   printInvoice(invoice, reservation);
 
   const message = invoiceId ? `Fatura ${invoiceNumber} atualizada com sucesso!` : `Fatura ${invoiceNumber} gerada com sucesso!`;
-  alert(`✅ ${message}\nMétodo de pagamento: ${paymentMethod.replace(/_/g, ' ')}`);
+  alert(`${message}\nMétodo de pagamento: ${paymentMethod.replace(/_/g, ' ')}`);
 }
 
 function printInvoice(invoice, reservation) {
   const printWindow = window.open('', '_blank');
   const companyName = store.getSetting('systemName', 'Gestão Hotelar');
-  const systemLogo = store.getSetting('systemLogo', '🏨');
+  const systemLogo = String(store.getSetting('systemLogo', 'hotel.svg') || 'hotel.svg');
+  const logoSource = systemLogo.startsWith('data:image') || /\.svg(?:\?.*)?$/i.test(systemLogo) ? systemLogo : 'hotel.svg';
+  const safeLogoSource = logoSource.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 
   printWindow.document.write(`
     <!DOCTYPE html>
@@ -681,7 +690,7 @@ function printInvoice(invoice, reservation) {
           body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #2D3436; line-height: 1.6; }
           .invoice-header { text-align: center; margin-bottom: 40px; border-bottom: 2px solid #0D1B2A; padding-bottom: 20px; }
           .company-info { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
-          .company-logo { font-size: 32px; }
+          .company-logo img { width: 48px; height: 48px; object-fit: contain; }
           .company-name { font-size: 24px; font-weight: bold; color: #0D1B2A; }
           .invoice-title { font-size: 18px; color: #636E72; margin-top: 10px; }
           .invoice-details { display: flex; justify-content: space-between; margin-bottom: 40px; padding: 20px; background: #FAF8F5; border-radius: 8px; }
@@ -704,7 +713,7 @@ function printInvoice(invoice, reservation) {
       <body>
         <div class="invoice-header">
           <div class="company-info">
-            <div class="company-logo">${systemLogo}</div>
+            <div class="company-logo"><img src="${safeLogoSource}" alt="Logo"></div>
             <div class="company-name">${companyName}</div>
           </div>
           <div class="invoice-title">FATURA</div>

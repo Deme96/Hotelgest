@@ -6,6 +6,7 @@ import { store, CURRENCY_OPTIONS, LANGUAGE_OPTIONS, formatAppDate, formatAppDate
 import { t } from '../i18n.js';
 import { biometricService } from '../biometric-service.js';
 import { renderVideos } from './videos.js';
+import { iconSvg } from '../icons.js';
 
 
 const RESOURCE_GROUPS = [
@@ -67,7 +68,7 @@ export function renderMaintenance(container) {
   container.innerHTML = `
     <div class="admin-page-header animate-fade-in">
       <div>
-        <h1>${t('maint.title')}</h1>
+        <h1>${iconSvg('settings', 24)} ${t('maint.title')}</h1>
         <p>${t('maint.desc')}</p>
       </div>
     </div>
@@ -75,16 +76,16 @@ export function renderMaintenance(container) {
     <!-- Sub Menu Tabs -->
     <div class="zone-tabs animate-fade-in" style="animation-delay:0.05s; margin-bottom:24px;">
       <button class="zone-tab ${activeSubMenu === 'privileges' ? 'active' : ''}" data-sub="privileges">
-        ${t('maint.tabPriv')}
+        ${iconSvg('lock')} ${t('maint.tabPriv')}
       </button>
       <button class="zone-tab ${activeSubMenu === 'settings' ? 'active' : ''}" data-sub="settings">
-        ${t('maint.tabSet')}
+        ${iconSvg('palette')} ${t('maint.tabSet')}
       </button>
       <button class="zone-tab ${activeSubMenu === 'content' ? 'active' : ''}" data-sub="content">
-        ${t('maint.tabContent')}
+        ${iconSvg('file')} ${t('maint.tabContent')}
       </button>
       <button class="zone-tab ${activeSubMenu === 'logs' ? 'active' : ''}" data-sub="logs">
-        Logs do Sistema
+        ${iconSvg('logs')} Logs do Sistema
       </button>
     </div>
 
@@ -167,8 +168,8 @@ function renderPrivileges(contentEl, parentContainer) {
               <td><code>••••</code></td>
 
               <td>${
-                Array.isArray(u.biometric) ? u.biometric.map(b => `<span class="badge badge-confirmed" style="font-size:11px; margin-right:4px;">${b.type === 'fingerprint' ? '👆' : '📷'}</span>`).join('') :
-                u.biometric?.type ? `<span class="badge badge-confirmed" style="font-size:11px;">${u.biometric.type === 'fingerprint' ? '👆 Impressão Digital' : '📷 Facial'}</span>` : 
+                Array.isArray(u.biometric) ? u.biometric.map(b => `<span class="badge badge-confirmed" style="font-size:11px; margin-right:4px;">${iconSvg(b.type === 'fingerprint' ? 'fingerprint' : 'camera', 14)}</span>`).join('') :
+                u.biometric?.type ? `<span class="badge badge-confirmed" style="font-size:11px;">${iconSvg(u.biometric.type === 'fingerprint' ? 'fingerprint' : 'camera', 14)} ${u.biometric.type === 'fingerprint' ? 'Impressão Digital' : 'Facial'}</span>` :
                 '<span style="color:var(--color-text-muted);font-size:12px;">Nenhum</span>'
               }</td>
               <td style="font-size:12px; color:var(--color-text-light); max-width:200px;">${getPermissionNames(getUserPermissions(u)) || ''}</td>
@@ -217,13 +218,14 @@ function renderPrivileges(contentEl, parentContainer) {
 // ---- Settings Sub-Menu ----
 function renderSettings(contentEl, parentContainer) {
   const currentTheme = store.getTheme();
-  const currentLogo = store.getSetting('systemLogo', '🏨');
+  const savedLogo = String(store.getSetting('systemLogo', 'hotel.svg') || 'hotel.svg');
+  const currentLogo = savedLogo.startsWith('data:image') || /\.svg(?:\?.*)?$/i.test(savedLogo) ? savedLogo : 'hotel.svg';
   const systemName = store.getSetting('systemName', 'Gestão Hotelar');
 
   contentEl.innerHTML = `
     <!-- System Identity -->
     <div class="table-container" style="margin-bottom:24px;">
-      <h3 style="margin:0 0 20px;">🏢 Identidade do Sistema</h3>
+      <h3 style="margin:0 0 20px;">${iconSvg('building')} Identidade do Sistema</h3>
       <p style="color:var(--color-text-light); margin-bottom:20px;">Configure o logotipo e nome do sistema que aparece na sidebar e na página de login.</p>
       
       <form id="identityForm">
@@ -231,7 +233,7 @@ function renderSettings(contentEl, parentContainer) {
           <div class="form-group" style="flex:0 0 200px;">
             <label class="form-label">Logo (Imagem)</label>
             <input type="file" accept="image/*" class="form-input" id="settingsLogoFile" style="padding:6px;">
-            <input type="hidden" id="settingsLogoValue" value="${currentLogo}">
+            <input type="hidden" id="settingsLogoValue" value="${escapeHtml(currentLogo)}">
           </div>
           <div class="form-group" style="flex:1;">
             <label class="form-label">Nome do Sistema</label>
@@ -257,7 +259,7 @@ function renderSettings(contentEl, parentContainer) {
         <div style="margin-top:16px; display:flex; align-items:center; gap:16px;">
           <button type="submit" class="btn btn-primary">${t('btn.save')}</button>
           <div id="settingsSaved" style="display:none; color:var(--color-confirmed); font-size:13px; font-weight:600;">
-            ✓ Alterações guardadas com sucesso!
+            ${iconSvg('check')} Alterações guardadas com sucesso!
           </div>
         </div>
       </form>
@@ -266,9 +268,7 @@ function renderSettings(contentEl, parentContainer) {
         <strong style="font-size:13px; color:var(--color-text-light);">Pré-visualização:</strong>
         <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
           <span id="previewLogoContainer" style="display:flex; align-items:center; justify-content:center; width:40px; height:40px;">
-            ${currentLogo.startsWith('data:image') 
-              ? `<img src="${currentLogo}" style="max-width:100%; max-height:100%; border-radius:4px;" id="previewLogoImg">` 
-              : `<span style="font-size:32px;" id="previewLogoTxt">${currentLogo}</span>`}
+            <img src="${escapeHtml(currentLogo)}" style="max-width:100%; max-height:100%; border-radius:4px;" id="previewLogoImg">
           </span>
           <span style="font-family:var(--font-display); font-size:20px; font-weight:700; color:var(--color-navy);" id="previewName">${systemName}</span>
         </div>
@@ -277,7 +277,7 @@ function renderSettings(contentEl, parentContainer) {
 
     <!-- System Info -->
     <div class="table-container">
-      <h3 style="margin:0 0 20px;">ℹ️ Informações do Sistema</h3>
+      <h3 style="margin:0 0 20px;">${iconSvg('info')} Informações do Sistema</h3>
       <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap:16px;">
         <div style="background:var(--color-cream); padding:16px; border-radius:var(--radius-md);">
           <div style="font-size:12px; color:var(--color-text-muted); margin-bottom:4px;">Versão</div>
@@ -295,7 +295,7 @@ function renderSettings(contentEl, parentContainer) {
 
       <div style="margin-top:24px;">
         <button class="btn btn-outline" id="resetDataBtn" style="color:var(--color-cancelled); border-color:var(--color-cancelled);">
-          🗑️ Resetar Todos os Dados
+          ${iconSvg('trash')} Resetar Todos os Dados
         </button>
         <span style="font-size:12px; color:var(--color-text-muted); margin-left:12px;">Isso restaurará todos os dados para o estado inicial.</span>
       </div>
@@ -451,17 +451,17 @@ function openUserModal(user, parentContainer) {
 
         <!-- Biometric Authentication Section -->
         <div style="background:var(--color-cream); padding:16px; border-radius:var(--radius-md); margin-top:16px; border-left:4px solid var(--color-primary);">
-          <h4 style="margin:0 0 12px; font-size:14px; color:var(--color-navy);">🔐 Autenticação Biométrica</h4>
+          <h4 style="margin:0 0 12px; font-size:14px; color:var(--color-navy);">${iconSvg('lock')} Autenticação Biométrica</h4>
           
           <div id="usrBiometricInfo" style="background:#fff; padding:12px; border-radius:var(--radius-sm); margin-bottom:12px; font-size:12px; color:var(--color-text-light);">
-            ℹ️ Detectando autenticadores disponíveis...
+            ${iconSvg('info')} Detectando autenticadores disponíveis...
           </div>
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
             <label style="display:flex; align-items:center; gap:10px; padding:10px; background:#fff; border-radius:var(--radius-sm); border:1px solid var(--color-border); cursor:pointer;">
               <input type="checkbox" id="usrFingerprintCheck" ${isEdit && userHasBiometric(user, 'fingerprint') ? 'checked' : ''}>
               <span style="flex:1;">
-                <div style="font-weight:600; font-size:13px;">👆 Impressão Digital</div>
+                <div style="font-weight:600; font-size:13px;">${iconSvg('fingerprint')} Impressão Digital</div>
                 <div style="font-size:11px; color:var(--color-text-muted);">Adicionar método</div>
               </span>
             </label>
@@ -469,7 +469,7 @@ function openUserModal(user, parentContainer) {
             <label style="display:flex; align-items:center; gap:10px; padding:10px; background:#fff; border-radius:var(--radius-sm); border:1px solid var(--color-border); cursor:pointer;">
               <input type="checkbox" id="usrFacialCheck" ${isEdit && userHasBiometric(user, 'facial') ? 'checked' : ''}>
               <span style="flex:1;">
-                <div style="font-weight:600; font-size:13px;">📷 Reconhecimento Facial</div>
+                <div style="font-weight:600; font-size:13px;">${iconSvg('camera')} Reconhecimento Facial</div>
                 <div style="font-size:11px; color:var(--color-text-muted);">Adicionar método</div>
               </span>
             </label>
@@ -484,7 +484,7 @@ function openUserModal(user, parentContainer) {
             <textarea class="form-textarea" id="usrFingerprintTemplate" placeholder="Registada pelo autenticador do dispositivo" readonly style="min-height:60px;">${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'fingerprint' ? user.biometric.template || user.biometric.data || '' : ''}</textarea>
             
             <button type="button" class="btn btn-outline" id="usrFingerprintBtn" style="margin-top:8px; font-size:12px; width:100%;">
-              🔐 Procurar Leitor Biométrico
+              ${iconSvg('fingerprint')} Procurar Leitor Biométrico
             </button>
           </div>
 
@@ -502,10 +502,10 @@ function openUserModal(user, parentContainer) {
             <textarea class="form-textarea" id="usrFacialTemplate" placeholder="Imagem capturada (preenchida automaticamente)" style="min-height:80px; font-size:11px; word-break:break-all;">${isEdit && user.biometric && !Array.isArray(user.biometric) && user.biometric.type === 'facial' ? (user.biometric.template || user.biometric.data || '').substring(0, 100) + '...' : ''}</textarea>
             
             <button type="button" class="btn btn-outline" id="usrCameraBtn" style="margin-top:8px; font-size:12px; width:100%;">
-              📷 Capturar Reconhecimento Facial
+              ${iconSvg('camera')} Capturar Reconhecimento Facial
             </button>
             <button type="button" class="btn btn-success" id="usrCapturePhotoBtn" style="margin-top:8px; font-size:12px; width:100%; display:none;">
-              ✓ Capturar Foto
+              ${iconSvg('check')} Capturar Foto
             </button>
           </div>
 
@@ -548,9 +548,9 @@ function openUserModal(user, parentContainer) {
       const detected = await biometricService.detectAuthenticators();
       if (detected.platformAuthenticator) {
         const platform = await biometricService.detectPlatform();
-        infoEl.innerHTML = `✓ Autenticadores disponíveis: ${platform.biometricCapabilities.join(', ') || 'Autenticador de Plataforma'}`;
+        infoEl.innerHTML = `${iconSvg('circleCheck')} Autenticadores disponíveis: ${escapeHtml(platform.biometricCapabilities.join(', ') || 'Autenticador de Plataforma')}`;
       } else {
-        infoEl.innerHTML = '⚠ Nenhum autenticador biométrico detectado no dispositivo';
+        infoEl.innerHTML = `${iconSvg('circleAlert')} Nenhum autenticador biométrico detectado no dispositivo`;
       }
     } catch (err) {
       console.error('Error detecting biometric authenticators:', err);
@@ -587,7 +587,7 @@ function openUserModal(user, parentContainer) {
   cameraBtn.addEventListener('click', async (e) => {
     e.preventDefault();
     try {
-      biometricStatus.textContent = '📷 Acessando câmera...';
+      biometricStatus.innerHTML = `${iconSvg('camera')} Acessando câmera...`;
       biometricStatus.style.display = 'block';
       biometricStatus.style.color = 'var(--color-text-light)';
 
@@ -597,22 +597,22 @@ function openUserModal(user, parentContainer) {
       biometricPreviewImg.style.display = 'none';
       await waitForVideoReady(biometricVideo);
 
-      biometricStatus.textContent = '✓ Câmera ativa. Posicione o rosto e clique em "Capturar Foto"';
+      biometricStatus.innerHTML = `${iconSvg('check')} Câmera ativa. Posicione o rosto e clique em "Capturar Foto"`;
       biometricStatus.style.color = 'var(--color-confirmed)';
 
       capturePhotoBtn.style.display = 'block';
-      cameraBtn.textContent = '⏹️ Fechar Câmera';
+      cameraBtn.innerHTML = `${iconSvg('camera')} Fechar Câmera`;
       cameraBtn.onclick = (e2) => {
         e2.preventDefault();
         stopMediaStream(biometricVideo);
         biometricPreview.style.display = 'none';
         capturePhotoBtn.style.display = 'none';
-        cameraBtn.textContent = '📷 Capturar Reconhecimento Facial';
+        cameraBtn.innerHTML = `${iconSvg('camera')} Capturar Reconhecimento Facial`;
         cameraBtn.onclick = null;
       };
     } catch (err) {
       console.error(err);
-      biometricStatus.textContent = `❌ Erro ao acessar câmera: ${err.message}`;
+      biometricStatus.textContent = `Erro ao acessar câmera: ${err.message}`;
       biometricStatus.style.color = 'var(--color-cancelled)';
     }
   });
@@ -634,13 +634,13 @@ function openUserModal(user, parentContainer) {
       capturePhotoBtn.style.display = 'none';
 
       facialTemplate.value = imageData;
-      biometricStatus.textContent = '✓ Foto capturada com sucesso!';
+      biometricStatus.innerHTML = `${iconSvg('check')} Foto capturada com sucesso!`;
       biometricStatus.style.color = 'var(--color-confirmed)';
-      cameraBtn.textContent = '📷 Capturar Reconhecimento Facial';
+      cameraBtn.innerHTML = `${iconSvg('camera')} Capturar Reconhecimento Facial`;
       cameraBtn.onclick = null;
     } catch (err) {
       console.error(err);
-      biometricStatus.textContent = `❌ Erro ao capturar foto: ${err.message}`;
+      biometricStatus.textContent = `Erro ao capturar foto: ${err.message}`;
       biometricStatus.style.color = 'var(--color-cancelled)';
     }
   });
@@ -660,14 +660,14 @@ function openUserModal(user, parentContainer) {
       if (!result) throw new Error('O registo do autenticador foi cancelado.');
       document.getElementById('usrFingerprintId').value = result.credentialId;
       fingerprintTemplate.value = result.credentialId;
-      biometricStatus.textContent = '✓ Autenticador do dispositivo registado com sucesso!';
+      biometricStatus.innerHTML = `${iconSvg('circleCheck')} Autenticador do dispositivo registado com sucesso!`;
       biometricStatus.style.color = 'var(--color-confirmed)';
-      fingerprintBtn.textContent = '✓ Autenticador registado';
+      fingerprintBtn.innerHTML = `${iconSvg('check')} Autenticador registado`;
       fingerprintBtn.disabled = true;
     } catch (err) {
       console.error(err);
       const errorMsg = biometricService.parseWebAuthnError(err) || err.message;
-      biometricStatus.textContent = `❌ ${errorMsg}`;
+      biometricStatus.textContent = errorMsg;
       biometricStatus.style.color = 'var(--color-cancelled)';
     }
   });
@@ -747,7 +747,7 @@ function renderLogs(contentEl, parentContainer) {
     <div class="table-container">
       <div style="padding:16px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; border-bottom:1px solid var(--color-border-light);">
         <div>
-          <h3 style="margin:0;">📝 Logs do Sistema</h3>
+          <h3 style="margin:0;">${iconSvg('logs')} Logs do Sistema</h3>
           <p style="margin:6px 0 0; color:var(--color-text-light);">Exibindo todas as operações registradas no sistema.</p>
         </div>
         <button class="btn btn-outline" id="clearLogsBtn" style="color:var(--color-cancelled); border-color:var(--color-cancelled);">
@@ -803,12 +803,31 @@ function renderLogs(contentEl, parentContainer) {
 function renderContentCMS(contentEl, parentContainer) {
   const newsList = store.getNews();
   const faqsList = store.getFaqs();
+  const poolCatalog = store.getSetting('poolCatalog', {}) || {};
+  const poolImages = store.getSetting('poolImages', {}) || {};
+  const getPoolContent = type => {
+    const saved = poolCatalog[type] || {};
+    const isVip = type === 'vip';
+    const savedImage = String(saved.image || poolImages[type] || '').trim();
+    return {
+      name: String(saved.name || '').trim() || t(isVip ? 'client.poolVip' : 'client.poolStandard'),
+      services: Array.isArray(saved.services)
+        ? saved.services.map(service => String(service).trim()).filter(Boolean)
+        : [t('client.poolMassage'), t('client.poolHydration')],
+      hourlyPrice: saved.hourly_price ?? 5000,
+      image: !savedImage || new RegExp(`^(?:\\.\\/)?pool-${type}\\.svg$`, 'i').test(savedImage)
+        ? `pool-${type}.jpg`
+        : savedImage,
+    };
+  };
+  const vipContent = getPoolContent('vip');
+  const standardContent = getPoolContent('standard');
 
   contentEl.innerHTML = `
     <!-- News CMS -->
     <div class="table-container" style="margin-bottom:24px;">
       <div style="padding:16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border-light);">
-        <h3 style="margin:0;">📰 Gestão de Notícias</h3>
+        <h3 style="margin:0;">${iconSvg('newspaper')} Gestão de Notícias</h3>
         <button class="btn btn-primary" id="addNewsBtn">Adicionar Notícia</button>
       </div>
       <table class="data-table" id="newsTable">
@@ -842,10 +861,52 @@ function renderContentCMS(contentEl, parentContainer) {
       </table>
     </div>
 
+    <div class="table-container" style="margin-bottom:24px;">
+      <div style="padding:16px;border-bottom:1px solid var(--color-border-light);">
+        <h3 style="margin:0;">${iconSvg('pool', 18)} Conteúdo das Piscinas</h3>
+        <p style="margin:8px 0 0;color:var(--color-text-light);font-size:13px;">Edite o nome, os serviços, o preço por hora e a imagem apresentados no site.</p>
+      </div>
+      <form id="poolCatalogForm" style="padding:16px;">
+        <div class="pool-cms-grid">
+          ${[
+            { type: 'vip', label: 'Piscina VIP', content: vipContent },
+            { type: 'standard', label: 'Piscina Standard', content: standardContent },
+          ].map(({ type, label, content }) => `
+            <section class="pool-cms-card">
+              <h4>${label}</h4>
+              <div class="form-group">
+                <label class="form-label" for="pool${type}Name">Nome da piscina</label>
+                <input type="text" class="form-input" id="pool${type}Name" value="${escapeHtml(content.name)}" maxlength="80" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pool${type}Services">Serviços disponíveis (um por linha)</label>
+                <textarea class="form-textarea" id="pool${type}Services" rows="3">${escapeHtml(content.services.join('\n'))}</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pool${type}Price">Preço por piscina / hora</label>
+                <input type="number" class="form-input" id="pool${type}Price" min="0" step="1" value="${escapeHtml(content.hourlyPrice)}" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pool${type}File">Carregar imagem</label>
+                <input type="file" class="form-input" id="pool${type}File" accept="image/*" style="padding:6px;">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="pool${type}Image">URL ou caminho da imagem</label>
+                <input type="text" class="form-input pool-image-source" id="pool${type}Image" value="${escapeHtml(content.image)}" required>
+              </div>
+              <img id="pool${type}Preview" src="${escapeHtml(content.image)}" alt="Pré-visualização ${escapeHtml(content.name)}" class="pool-cms-preview">
+            </section>
+          `).join('')}
+        </div>
+        <p id="poolCatalogError" role="alert" aria-live="polite" style="display:none;color:var(--color-cancelled);"></p>
+        <button type="submit" class="btn btn-primary">${t('btn.save')}</button>
+      </form>
+    </div>
+
     <!-- FAQ CMS -->
     <div class="table-container">
       <div style="padding:16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border-light);">
-        <h3 style="margin:0;">❓ Gestão de FAQs</h3>
+        <h3 style="margin:0;">${iconSvg('help')} Gestão de FAQs</h3>
         <button class="btn btn-primary" id="addFaqBtn">Adicionar FAQ</button>
       </div>
       <table class="data-table" id="faqsTable">
@@ -886,6 +947,147 @@ function renderContentCMS(contentEl, parentContainer) {
     openFaqModal(parentContainer);
   });
 
+  const poolCatalogError = document.getElementById('poolCatalogError');
+  const pendingUploads = new Set();
+  let uploadToken = 0;
+  const showPoolCatalogError = message => {
+    poolCatalogError.textContent = message;
+    poolCatalogError.style.display = 'block';
+  };
+  const clearPoolCatalogError = () => {
+    poolCatalogError.textContent = '';
+    poolCatalogError.style.display = 'none';
+  };
+  const isSafeImageSource = value =>
+    /^https:\/\//i.test(value) ||
+    /^data:image\/(?:png|jpe?g|webp|gif|avif|svg\+xml);/i.test(value) ||
+    /^(?:\.\/|\/)?(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|gif|avif|svg)(?:\?.*)?$/i.test(value);
+
+  function bindPoolImageFields(type) {
+    const fileInput = document.getElementById(`pool${type}File`);
+    const sourceInput = document.getElementById(`pool${type}Image`);
+    const preview = document.getElementById(`pool${type}Preview`);
+
+    sourceInput.addEventListener('input', () => {
+      if (isSafeImageSource(sourceInput.value.trim())) preview.src = sourceInput.value.trim();
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      const token = String(++uploadToken);
+      fileInput.dataset.uploadToken = token;
+      pendingUploads.delete(type);
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showPoolCatalogError('Selecione um ficheiro de imagem válido.');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showPoolCatalogError('A imagem deve ter no máximo 10 MB.');
+        return;
+      }
+
+      pendingUploads.add(type);
+      clearPoolCatalogError();
+      const reader = new FileReader();
+      const finishUpload = () => {
+        if (fileInput.dataset.uploadToken === token) pendingUploads.delete(type);
+      };
+      const failUpload = message => {
+        if (fileInput.dataset.uploadToken !== token) return;
+        finishUpload();
+        showPoolCatalogError(message);
+      };
+      reader.onerror = () => {
+        failUpload('Não foi possível ler a imagem selecionada.');
+      };
+      reader.onload = () => {
+        if (fileInput.dataset.uploadToken !== token) return;
+        if (typeof reader.result !== 'string') {
+          failUpload('Não foi possível ler a imagem selecionada.');
+          return;
+        }
+        const image = new Image();
+        image.onerror = () => {
+          failUpload('Não foi possível processar a imagem selecionada.');
+        };
+        image.onload = () => {
+          if (fileInput.dataset.uploadToken !== token) return;
+          const maxDimension = 1400;
+          const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const context = canvas.getContext('2d');
+          if (!context) {
+            failUpload('Não foi possível preparar a imagem para guardar.');
+            return;
+          }
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          try {
+            const compressedImage = canvas.toDataURL('image/webp', 0.82);
+            sourceInput.value = compressedImage;
+            preview.src = compressedImage;
+            finishUpload();
+            clearPoolCatalogError();
+          } catch (error) {
+            console.error('Não foi possível preparar a imagem selecionada:', error);
+            failUpload('Não foi possível preparar a imagem selecionada.');
+          }
+        };
+        image.src = reader.result;
+      };
+      try {
+        reader.readAsDataURL(file);
+      } catch (error) {
+        console.error('Não foi possível ler a imagem selecionada:', error);
+        failUpload('Não foi possível ler a imagem selecionada.');
+      }
+    });
+  }
+
+  bindPoolImageFields('vip');
+  bindPoolImageFields('standard');
+
+  document.getElementById('poolCatalogForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (pendingUploads.size) {
+      showPoolCatalogError('Aguarde o carregamento das imagens terminar antes de guardar.');
+      return;
+    }
+    const vip = {
+      name: document.getElementById('poolvipName').value.trim(),
+      services: document.getElementById('poolvipServices').value.split(/\r?\n/).map(service => service.trim()).filter(Boolean),
+      hourly_price: Number(document.getElementById('poolvipPrice').value),
+      image: document.getElementById('poolvipImage').value.trim(),
+    };
+    const standard = {
+      name: document.getElementById('poolstandardName').value.trim(),
+      services: document.getElementById('poolstandardServices').value.split(/\r?\n/).map(service => service.trim()).filter(Boolean),
+      hourly_price: Number(document.getElementById('poolstandardPrice').value),
+      image: document.getElementById('poolstandardImage').value.trim(),
+    };
+    if ([vip, standard].some(pool =>
+      !pool.name ||
+      !Number.isFinite(pool.hourly_price) ||
+      pool.hourly_price < 0 ||
+      !isSafeImageSource(pool.image)
+    )) {
+      showPoolCatalogError('Verifique os nomes, preços e imagens das duas piscinas. Use URLs HTTPS, caminhos locais ou carregue um ficheiro de imagem.');
+      return;
+    }
+
+    clearPoolCatalogError();
+    try {
+      store.saveSetting('poolCatalog', { vip, standard });
+    } catch (error) {
+      console.error('Não foi possível guardar o conteúdo das piscinas:', error);
+      showPoolCatalogError('Não foi possível guardar as alterações. Verifique o espaço de armazenamento disponível.');
+      return;
+    }
+    renderMaintenance(parentContainer);
+  });
+
   // Bind edit and delete events
   contentEl.addEventListener('click', (e) => {
     const editNews = e.target.closest('.edit-news-btn');
@@ -919,6 +1121,16 @@ function renderContentCMS(contentEl, parentContainer) {
     embedded: true,
     onChange: () => renderMaintenance(parentContainer),
   });
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 }
 
 function openNewsModal(parentContainer, news = null) {

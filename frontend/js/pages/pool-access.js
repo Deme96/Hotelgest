@@ -30,14 +30,15 @@ export async function renderPoolAccess(container) {
     status: params.get('status') || 'pending',
     total: parseFloat(params.get('total') || '0'),
     quantity: parseInt(params.get('quantity') || '1', 10),
+    guest_count: parseInt(params.get('guests') || '0', 10),
+    duration_hours: parseInt(params.get('duration') || '0', 10),
     notes: params.get('notes') || '',
   } : null;
   let invoice = invoiceId ? (store.getPoolInvoiceById(invoiceId) || fallbackInvoice) : null;
   const systemName = store.getSetting('systemName', 'Gestao Hotelar');
-  const systemLogo = store.getSetting('systemLogo', '🏨');
-  const logoHtml = systemLogo.startsWith('data:image')
-    ? `<img src="${escapeHtml(systemLogo)}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border-radius:12px;">`
-    : `<div style="font-size:56px;line-height:72px;text-align:center;">${escapeHtml(systemLogo)}</div>`;
+  const systemLogo = String(store.getSetting('systemLogo', 'hotel.svg') || 'hotel.svg');
+  const logoSource = systemLogo.startsWith('data:image') || /\.svg(?:\?.*)?$/i.test(systemLogo) ? systemLogo : 'hotel.svg';
+  const logoHtml = `<img src="${escapeHtml(logoSource)}" alt="Logo" style="width:72px;height:72px;object-fit:contain;border-radius:12px;">`;
 
   if (invoiceId) {
     try {
@@ -70,6 +71,8 @@ export async function renderPoolAccess(container) {
     towel_rental: 'Aluguel de Toalha',
     swimming_lesson: 'Aula de Natacao',
     pool_party: 'Festa na Piscina',
+    pool_vip_reservation: 'Reserva Piscina VIP',
+    pool_standard_reservation: 'Reserva Piscina Standard',
     locker_rental: 'Aluguel de Armario',
     other: 'Outro',
   };
@@ -82,9 +85,26 @@ export async function renderPoolAccess(container) {
     String(now.getDate()).padStart(2, '0'),
   ].join('-');
   const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const validDate = invoice.date === today;
-  const validTime = (!invoice.time_in || currentTime >= invoice.time_in) &&
-    (!invoice.time_out || currentTime <= invoice.time_out);
+  const nextDate = new Date(`${invoice.date}T12:00:00`);
+  nextDate.setDate(nextDate.getDate() + 1);
+  const nextDateIso = [
+    nextDate.getFullYear(),
+    String(nextDate.getMonth() + 1).padStart(2, '0'),
+    String(nextDate.getDate()).padStart(2, '0'),
+  ].join('-');
+  const isOvernight = Boolean(invoice.time_in && invoice.time_out &&
+    (invoice.time_out < invoice.time_in || Number(invoice.duration_hours) >= 24));
+  const validDate = invoice.date === today || (isOvernight && nextDateIso === today);
+  const validTime = !invoice.time_in || !invoice.time_out
+    ? true
+    : isOvernight
+      ? invoice.date === today
+        ? currentTime >= invoice.time_in
+        : currentTime <= invoice.time_out
+      : currentTime >= invoice.time_in && currentTime <= invoice.time_out;
+  const accessQuantity = invoice.guest_count && invoice.duration_hours
+    ? `${invoice.guest_count} pessoas · ${invoice.duration_hours} h`
+    : invoice.quantity;
   const accessStatus = invoice.status === 'cancelled'
     ? { label: 'Acesso cancelado', color: '#C0392B', background: '#FDECEC' }
     : !validDate
@@ -127,7 +147,7 @@ export async function renderPoolAccess(container) {
               <div><dt style="font-size:12px;color:#778899;">Servico</dt><dd style="margin:2px 0 0;font-weight:700;color:#102A43;">${escapeHtml(serviceLabels[invoice.service_type] || invoice.service_type)}</dd></div>
               <div><dt style="font-size:12px;color:#778899;">Data</dt><dd style="margin:2px 0 0;color:#102A43;">${escapeHtml(formatDate(invoice.date))}</dd></div>
               <div><dt style="font-size:12px;color:#778899;">Horario</dt><dd style="margin:2px 0 0;color:#102A43;">${escapeHtml(invoice.time_in || '--')} - ${escapeHtml(invoice.time_out || 'Sem limite')}</dd></div>
-              <div><dt style="font-size:12px;color:#778899;">Quantidade</dt><dd style="margin:2px 0 0;color:#102A43;">${escapeHtml(invoice.quantity)}</dd></div>
+              <div><dt style="font-size:12px;color:#778899;">Quantidade</dt><dd style="margin:2px 0 0;color:#102A43;">${escapeHtml(accessQuantity)}</dd></div>
               <div><dt style="font-size:12px;color:#778899;">Pagamento</dt><dd style="margin:2px 0 0;font-weight:700;color:#102A43;">${escapeHtml(statusLabels[invoice.status] || invoice.status)} · ${escapeHtml(formatCurrency(invoice.total))}</dd></div>
             </dl>
           </article>

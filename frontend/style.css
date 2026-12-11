@@ -874,6 +874,11 @@ input, select, textarea {
   margin: 0 auto;
 }
 
+.rooms-grid[hidden],
+.pool-catalog-section[hidden] {
+  display: none !important;
+}
+
 .room-card {
   background: var(--color-white);
   border-radius: var(--radius-lg);
@@ -1045,6 +1050,203 @@ input, select, textarea {
   font-size: 13px;
   font-weight: 400;
   color: var(--color-text-light);
+}
+
+.pool-catalog-section {
+  padding: 64px var(--space-lg);
+  background: var(--color-cream);
+  border-top: 1px solid var(--color-border-light);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.pool-catalog-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.pool-catalog-header {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.pool-catalog-header h2 {
+  margin-bottom: 8px;
+  color: var(--color-navy);
+  font-size: 32px;
+}
+
+.pool-catalog-header p {
+  color: var(--color-text-light);
+}
+
+.pool-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl);
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.pool-option-card {
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.pool-option-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl);
+}
+
+.pool-option-image {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+}
+
+.pool-option-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.pool-option-card:hover .pool-option-image img {
+  transform: scale(1.04);
+}
+
+.pool-option-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: rgba(13, 27, 42, 0.88);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pool-option-content {
+  padding: 24px;
+}
+
+.pool-option-content h3 {
+  margin-bottom: 8px;
+  color: var(--color-navy);
+  font-size: 22px;
+}
+
+.pool-option-description {
+  min-height: 42px;
+  color: var(--color-text-light);
+}
+
+.pool-services {
+  margin: 20px 0;
+}
+
+.pool-services h4 {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.pool-services ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool-services li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-light);
+  font-size: 14px;
+}
+
+.pool-services li svg {
+  color: var(--color-confirmed);
+}
+
+.pool-option-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.pool-option-price strong {
+  display: block;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.pool-option-price small {
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+.pool-cms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.pool-cms-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.pool-cms-card h4 {
+  margin: 0 0 16px;
+  color: var(--color-navy);
+}
+
+.pool-cms-card .form-group {
+  margin-bottom: 14px;
+}
+
+.pool-cms-preview {
+  display: block;
+  width: 100%;
+  height: 180px;
+  margin-top: 8px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+@media (max-width: 720px) {
+  .pool-catalog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pool-cms-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pool-option-image {
+    height: 220px;
+  }
+
+  .pool-option-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 .table-map-header {
@@ -2887,6 +3089,25 @@ input, select, textarea {
 }
 .dark-theme .room-card-price {
   color: #D4BC9A !important;
+}
+.dark-theme .pool-catalog-section {
+  background: #1A1A2E;
+  border-color: #253555;
+}
+.dark-theme .pool-catalog-header h2,
+.dark-theme .pool-option-content h3,
+.dark-theme .pool-option-price strong {
+  color: #F5F5FA;
+}
+.dark-theme .pool-option-card {
+  background: #16213E;
+  border-color: #253555;
+}
+.dark-theme .pool-option-content h4 {
+  color: #F5F5FA;
+}
+.dark-theme .pool-option-footer {
+  border-color: #253555;
 }
 .dark-theme .amenity-tag {
   background: rgba(212, 188, 154, 0.15) !important;
