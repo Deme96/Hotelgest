@@ -639,7 +639,7 @@ function openPoolReservationModal(poolType) {
     }
   });
 
-  document.getElementById('poolReservationForm').addEventListener('submit', event => {
+  document.getElementById('poolReservationForm').addEventListener('submit', async event => {
     event.preventDefault();
     const guestCount = Number(document.getElementById('poolReservationGuests').value);
     const durationHours = Number(durationInput.value);
@@ -669,8 +669,9 @@ function openPoolReservationModal(poolType) {
       notes: document.getElementById('poolReservationNotes').value.trim(),
     };
 
+    let saved;
     try {
-      store.addPoolInvoice(reservation);
+      saved = store.addPoolInvoice(reservation);
     } catch (error) {
       console.error('Não foi possível guardar a reserva da piscina:', error);
       const errorMessage = document.getElementById('poolReservationError');
@@ -679,7 +680,27 @@ function openPoolReservationModal(poolType) {
       return;
     }
 
-    showPoolReservationSuccess(reservation, poolName);
+    showPoolReservationSuccess(saved, poolName);
+
+    const emailStatus = document.getElementById('poolReservationEmailStatus');
+    emailStatus.textContent = 'A enviar os detalhes da reserva para o seu email...';
+    try {
+      const response = await fetch('/api/pool-reservation-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservation: saved, currency: store.getCurrency() }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.sent !== true) {
+        throw new Error(result.error || 'O serviço de email não confirmou o envio.');
+      }
+      emailStatus.textContent = `Enviámos os detalhes da reserva para ${saved.guest_email}.`;
+      emailStatus.style.color = 'var(--color-confirmed)';
+    } catch (error) {
+      console.error('Não foi possível enviar o email da reserva da piscina:', error);
+      emailStatus.textContent = `A reserva foi registada, mas o email não foi enviado. ${error.message || 'Contacte a recepção para confirmar.'}`;
+      emailStatus.style.color = 'var(--color-cancelled)';
+    }
   });
 }
 
@@ -703,6 +724,7 @@ function showPoolReservationSuccess(reservation, poolName) {
           <div class="detail-row"><span>${t('client.poolEstimatedTotal')}</span><span>${formatCurrency(reservation.total)}</span></div>
         </div>
         <p style="margin-top:16px;color:var(--color-text-light);">${t('client.poolPendingInvoiceMessage')}</p>
+        <p id="poolReservationEmailStatus" role="status" style="margin-top:12px;color:var(--color-text-light);"></p>
         <button class="btn btn-primary btn-lg" style="width:100%;margin-top:16px;" onclick="document.getElementById('reservationModal').style.display='none'">
           ${t('client.close')}
         </button>

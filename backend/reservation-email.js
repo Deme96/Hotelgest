@@ -135,6 +135,49 @@ function validateReservationEmailPayload(payload) {
   return null;
 }
 
+function validatePoolReservationEmailPayload(payload) {
+  const reservation = payload && payload.reservation;
+  if (!reservation || typeof reservation !== 'object' || Array.isArray(reservation)) {
+    return 'Dados da reserva de piscina inválidos.';
+  }
+  if (typeof reservation.id !== 'string' || !/^[a-z0-9_-]{1,100}$/i.test(reservation.id)) {
+    return 'A referência da reserva é inválida.';
+  }
+  for (const [field, maxLength] of [
+    ['guest_name', 120],
+    ['guest_email', 254],
+    ['guest_phone', 40],
+  ]) {
+    if (typeof reservation[field] !== 'string'
+      || reservation[field].trim().length === 0
+      || reservation[field].length > maxLength) {
+      return 'Faltam dados válidos da reserva.';
+    }
+  }
+  if (!EMAIL_PATTERN.test(reservation.guest_email.trim())) return 'O email do cliente é inválido.';
+  if (!isValidDate(reservation.date)
+    || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reservation.time_in || '')
+    || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reservation.time_out || '')
+    || !['vip', 'standard'].includes(reservation.pool_type)
+    || !Number.isInteger(reservation.duration_hours) || reservation.duration_hours < 1 || reservation.duration_hours > 24
+    || !Number.isInteger(reservation.guest_count) || reservation.guest_count < 1
+    || !Number.isFinite(reservation.total) || reservation.total < 0
+    || reservation.status !== 'pending') {
+    return 'Os detalhes da reserva de piscina são inválidos.';
+  }
+  if (payload.currency !== undefined && typeof payload.currency !== 'string') {
+    return 'A moeda da reserva é inválida.';
+  }
+  const currency = typeof payload.currency === 'string' ? payload.currency.toUpperCase() : 'XOF';
+  if (!/^[A-Z]{3}$/.test(currency)) return 'A moeda da reserva é inválida.';
+  try {
+    new Intl.NumberFormat('pt-PT', { style: 'currency', currency });
+  } catch {
+    return 'A moeda da reserva não é suportada.';
+  }
+  return null;
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -286,8 +329,140 @@ async function sendReservationReceivedEmail(payload) {
   });
 }
 
+async function sendPoolReservationReceivedEmail(payload) {
+  const { reservation } = payload;
+  const currency = payload.currency ? payload.currency.toUpperCase() : 'XOF';
+  const hotelName = process.env.HOTEL_NAME || 'Gestão Hotelar';
+  const receptionEmail = process.env.RECEPTION_EMAIL || '';
+  const receptionPhone = process.env.RECEPTION_PHONE || '';
+  const amount = new Intl.NumberFormat('pt-PT', { style: 'currency', currency }).format(reservation.total);
+  const reference = escapeHtml(reservation.id.slice(0, 12).toUpperCase());
+  const poolName = reservation.pool_type === 'vip' ? 'Piscina VIP' : 'Piscina Standard';
+  const safe = {
+    hotelName: escapeHtml(hotelName),
+    guestName: escapeHtml(reservation.guest_name),
+    phone: escapeHtml(reservation.guest_phone),
+    poolName: escapeHtml(poolName),
+    date: escapeHtml(formatDate(reservation.date)),
+    receptionEmail: escapeHtml(receptionEmail),
+    receptionPhone: escapeHtml(receptionPhone),
+    amount: escapeHtml(amount),
+  };
+  const config = getSmtpConfiguration();
+  const auth = config.authType === 'oauth2'
+    ? {
+      type: 'OAuth2',
+      user: config.user,
+      ...(config.provider.microsoftOAuth ? {} : {
+        clientId: config.clientId,
+        clientSecret: config.clientSecret,
+        refreshToken: config.refreshToken,
+      }),
+    }
+    : { user: config.user, pass: config.password };
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    requireTLS: !config.secure,
+    auth,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+  });
+  if (config.provider.microsoftOAuth) {
+    transporter.set('oauth2_provision_cb', async (_user, _renew, callback) => {
+      try {
+        const response = await fetch(config.oauthTokenUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: config.clientId,
+            client_secret: config.clientSecret,
+            refresh_token: config.refreshToken,
+            grant_type: 'refresh_token',
+            scope: config.oauthScope,
+          }),
+        });
+        if (!response.ok) {
+          const error = new Error(`OAuth token endpoint returned ${response.status}`);
+          error.code = 'EOAUTH';
+          callback(error);
+          return;
+        }
+        const token = await response.json();
+        if (typeof token.access_token !== 'string' || !Number.isFinite(Number(token.expires_in))) {
+          const error = new Error('OAuth token endpoint returned an invalid response');
+          error.code = 'EOAUTH';
+          callback(error);
+          return;
+        }
+        callback(null, token.access_token, Date.now() + Number(token.expires_in) * 1000);
+      } catch (error) {
+        callback(error);
+      }
+    });
+  }
+  const receptionContacts = [
+    receptionEmail ? `Email da recepção: ${receptionEmail}` : '',
+    receptionPhone ? `Telefone da recepção: ${receptionPhone}` : '',
+  ].filter(Boolean);
+  const contactHtml = [
+    receptionEmail ? `<p>Email da recepção: ${safe.receptionEmail}</p>` : '',
+    receptionPhone ? `<p>Telefone da recepção: ${safe.receptionPhone}</p>` : '',
+  ].filter(Boolean).join('');
+
+  await transporter.sendMail({
+    from: { name: hotelName, address: config.from },
+    replyTo: receptionEmail || config.from,
+    to: reservation.guest_email.trim(),
+    subject: `Recebemos o seu pedido de reserva de piscina — ${reference}`,
+    text: [
+      `Olá ${reservation.guest_name},`,
+      '',
+      `A recepção de ${hotelName} recebeu o seu pedido de reserva de piscina. O pedido está pendente de confirmação.`,
+      `Referência: ${reference}`,
+      `Piscina: ${poolName}`,
+      `Data: ${formatDate(reservation.date)}`,
+      `Horário: ${reservation.time_in} — ${reservation.time_out}`,
+      `Duração: ${reservation.duration_hours} hora(s)`,
+      `Hóspedes: ${reservation.guest_count}`,
+      `Total estimado: ${amount}`,
+      `Telefone informado: ${reservation.guest_phone}`,
+      ...receptionContacts,
+      '',
+      'A equipa da recepção entrará em contacto para confirmar a disponibilidade.',
+      'Com os melhores cumprimentos,',
+      `Recepção — ${hotelName}`,
+    ].join('\n'),
+    html: `
+      <div style="font-family:Arial,sans-serif;color:#243447;max-width:640px;margin:auto;line-height:1.6">
+        <h2 style="color:#142b45">Pedido de reserva de piscina recebido</h2>
+        <p>Olá ${safe.guestName},</p>
+        <p>A recepção de <strong>${safe.hotelName}</strong> recebeu o seu pedido. A reserva está <strong>pendente de confirmação</strong>; a equipa entrará em contacto para confirmar a disponibilidade.</p>
+        <p><strong>Referência:</strong> ${reference}</p>
+        <h3>Detalhes da reserva</h3>
+        <table style="border-collapse:collapse;width:100%">
+          <tr><td style="padding:6px 0">Piscina</td><td style="padding:6px 0"><strong>${safe.poolName}</strong></td></tr>
+          <tr><td style="padding:6px 0">Data</td><td style="padding:6px 0">${safe.date}</td></tr>
+          <tr><td style="padding:6px 0">Horário</td><td style="padding:6px 0">${escapeHtml(reservation.time_in)} — ${escapeHtml(reservation.time_out)}</td></tr>
+          <tr><td style="padding:6px 0">Duração</td><td style="padding:6px 0">${reservation.duration_hours} hora(s)</td></tr>
+          <tr><td style="padding:6px 0">Hóspedes</td><td style="padding:6px 0">${reservation.guest_count}</td></tr>
+          <tr><td style="padding:6px 0">Total estimado</td><td style="padding:6px 0"><strong>${safe.amount}</strong></td></tr>
+          <tr><td style="padding:6px 0">Telefone informado</td><td style="padding:6px 0">${safe.phone}</td></tr>
+        </table>
+        <h3>Contacto da recepção</h3>
+        ${contactHtml || '<p>Se precisar de ajuda, responda a este email.</p>'}
+        <p>Com os melhores cumprimentos,<br>Recepção — ${safe.hotelName}</p>
+      </div>
+    `,
+  });
+}
+
 module.exports = {
   isReservationEmailConfigured,
   sendReservationReceivedEmail,
+  sendPoolReservationReceivedEmail,
   validateReservationEmailPayload,
+  validatePoolReservationEmailPayload,
 };
